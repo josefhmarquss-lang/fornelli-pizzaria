@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
+import { uploadImageIfPresent } from '@/lib/supabase/storage';
 
 /**
  * Server Actions do Cardápio. Todas usam o client autenticado do admin
@@ -70,11 +71,13 @@ export async function deleteCategory(formData: FormData) {
 // ---------------------------------------------------------------------------
 export async function createProduct(formData: FormData) {
   const supabase = createServerSupabaseClient();
+  const upload = await uploadImageIfPresent(supabase, formData, 'image_file', 'products');
+  if (upload.error) throw new Error(upload.error);
   await supabase.from('products').insert({
     category_id: str(formData, 'category_id') || null,
     name: str(formData, 'name'),
     description: str(formData, 'description') || null,
-    image_url: str(formData, 'image_url') || null,
+    image_url: upload.url ?? (str(formData, 'image_url') || null),
     is_pizza: bool(formData, 'is_pizza'),
     allow_half_and_half: bool(formData, 'allow_half_and_half'),
     max_flavors_default: Number(str(formData, 'max_flavors_default') || '1'),
@@ -88,13 +91,15 @@ export async function createProduct(formData: FormData) {
 export async function updateProduct(formData: FormData) {
   const supabase = createServerSupabaseClient();
   const id = str(formData, 'id');
+  const upload = await uploadImageIfPresent(supabase, formData, 'image_file', 'products');
+  if (upload.error) throw new Error(upload.error);
   await supabase
     .from('products')
     .update({
       category_id: str(formData, 'category_id') || null,
       name: str(formData, 'name'),
       description: str(formData, 'description') || null,
-      image_url: str(formData, 'image_url') || null,
+      image_url: upload.url ?? (str(formData, 'image_url') || null),
       is_pizza: bool(formData, 'is_pizza'),
       allow_half_and_half: bool(formData, 'allow_half_and_half'),
       max_flavors_default: Number(str(formData, 'max_flavors_default') || '1'),

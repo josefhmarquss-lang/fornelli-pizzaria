@@ -80,7 +80,7 @@ export default async function AdminCardapioPage() {
               </summary>
 
               <div className="mt-4 grid gap-6 lg:grid-cols-2">
-                <form action={updateProduct} className="space-y-2">
+                <form action={updateProduct} encType="multipart/form-data" className="space-y-2">
                   <input type="hidden" name="id" value={product.id} />
                   <Field label="Nome">
                     <input name="name" defaultValue={product.name} className="input" />
@@ -98,8 +98,16 @@ export default async function AdminCardapioPage() {
                       ))}
                     </select>
                   </Field>
-                  <Field label="URL da imagem">
-                    <input name="image_url" defaultValue={product.image_url ?? ''} className="input" />
+                  <Field label="Foto">
+                    {product.image_url && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={product.image_url} alt={product.name} className="mb-2 h-20 w-20 rounded-lg object-cover" />
+                    )}
+                    <input name="image_file" type="file" accept="image/*" className="input" />
+                    <details className="mt-1">
+                      <summary className="cursor-pointer text-xs text-brand-muted">ou colar um link (opcional)</summary>
+                      <input name="image_url" defaultValue={product.image_url ?? ''} placeholder="https://..." className="input mt-1" />
+                    </details>
                   </Field>
                   <Field label="Preço base (se não usar tamanhos)">
                     <input
@@ -226,7 +234,7 @@ export default async function AdminCardapioPage() {
 
       <section>
         <h2 className="mb-3 font-display font-semibold text-brand-gold">Novo produto</h2>
-        <form action={createProduct} className="grid max-w-xl gap-2 rounded-xl2 border border-brand-goldSoft/10 bg-brand-surface p-4">
+        <form action={createProduct} encType="multipart/form-data" className="grid max-w-xl gap-2 rounded-xl2 border border-brand-goldSoft/10 bg-brand-surface p-4">
           <Field label="Nome">
             <input name="name" required className="input" />
           </Field>
@@ -243,8 +251,12 @@ export default async function AdminCardapioPage() {
               ))}
             </select>
           </Field>
-          <Field label="URL da imagem">
-            <input name="image_url" className="input" />
+          <Field label="Foto">
+            <input name="image_file" type="file" accept="image/*" className="input" />
+            <details className="mt-1">
+              <summary className="cursor-pointer text-xs text-brand-muted">ou colar um link (opcional)</summary>
+              <input name="image_url" placeholder="https://..." className="input mt-1" />
+            </details>
           </Field>
           <Field label="Preço base (se não for usar tamanhos)">
             <input name="base_price" type="number" step="0.01" className="input" />

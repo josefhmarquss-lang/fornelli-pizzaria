@@ -49,12 +49,39 @@ export default async function AdminSettingsPage() {
 
       <section className="rounded-xl2 border border-brand-goldSoft/10 bg-brand-surface p-5">
         <h2 className="mb-3 font-display font-semibold text-brand-gold">Dados gerais</h2>
-        <form action={updateGeneralSettings} className="grid gap-3 sm:grid-cols-2">
+        <form action={updateGeneralSettings} encType="multipart/form-data" className="grid gap-3 sm:grid-cols-2">
           <L label="Nome"><input name="name" defaultValue={settings.name} className="input" /></L>
           <L label="WhatsApp (só números, com DDI 55)"><input name="whatsapp" defaultValue={settings.whatsapp} className="input" /></L>
           <L label="Telefone"><input name="phone" defaultValue={settings.phone} className="input" /></L>
-          <L label="Logo (URL)"><input name="logo_url" defaultValue={settings.logo_url ?? ''} className="input" /></L>
-          <L label="Banner (URL)"><input name="banner_url" defaultValue={settings.banner_url ?? ''} className="input" /></L>
+
+          <div className="block text-sm">
+            <span className="mb-1 block font-medium text-brand-muted">Logo</span>
+            {settings.logo_url && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={settings.logo_url} alt="Logo atual" className="mb-2 h-16 w-16 rounded-lg object-cover" />
+            )}
+            <input name="logo_file" type="file" accept="image/*" className="input" />
+            <span className="mt-1 block text-xs text-brand-muted">Escolha uma foto do seu dispositivo (JPG/PNG/WEBP, até 8MB).</span>
+            <details className="mt-1">
+              <summary className="cursor-pointer text-xs text-brand-muted">ou colar um link (opcional)</summary>
+              <input name="logo_url" defaultValue={settings.logo_url ?? ''} placeholder="https://..." className="input mt-1" />
+            </details>
+          </div>
+
+          <div className="block text-sm">
+            <span className="mb-1 block font-medium text-brand-muted">Banner (foto de capa)</span>
+            {settings.banner_url && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={settings.banner_url} alt="Banner atual" className="mb-2 h-16 w-32 rounded-lg object-cover" />
+            )}
+            <input name="banner_file" type="file" accept="image/*" className="input" />
+            <span className="mt-1 block text-xs text-brand-muted">Escolha uma foto do seu dispositivo (JPG/PNG/WEBP, até 8MB).</span>
+            <details className="mt-1">
+              <summary className="cursor-pointer text-xs text-brand-muted">ou colar um link (opcional)</summary>
+              <input name="banner_url" defaultValue={settings.banner_url ?? ''} placeholder="https://..." className="input mt-1" />
+            </details>
+          </div>
+
           <L label="CEP"><input name="address_zip" defaultValue={settings.address_zip} className="input" /></L>
           <L label="Rua/Endereço"><input name="address_street" defaultValue={settings.address_street} className="input" /></L>
           <L label="Bairro"><input name="address_neighborhood" defaultValue={settings.address_neighborhood} className="input" /></L>

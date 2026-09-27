@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
+import { uploadImageIfPresent } from '@/lib/supabase/storage';
 import type { PaymentMethod } from '@/lib/types';
 
 function str(formData: FormData, key: string): string {
@@ -19,13 +20,23 @@ function revalidate() {
 
 export async function updateGeneralSettings(formData: FormData) {
   const supabase = createServerSupabaseClient();
+
+  // Se uma foto foi enviada pelo botão de upload, ela tem prioridade sobre o
+  // campo de URL manual (que fica como alternativa para quem já tem um link).
+  const [logoUpload, bannerUpload] = await Promise.all([
+    uploadImageIfPresent(supabase, formData, 'logo_file', 'store'),
+    uploadImageIfPresent(supabase, formData, 'banner_file', 'store'),
+  ]);
+  if (logoUpload.error) throw new Error(logoUpload.error);
+  if (bannerUpload.error) throw new Error(bannerUpload.error);
+
   await supabase
     .from('store_settings')
     .update({
       name: str(formData, 'name'),
       description: str(formData, 'description'),
-      logo_url: str(formData, 'logo_url') || null,
-      banner_url: str(formData, 'banner_url') || null,
+      logo_url: logoUpload.url ?? (str(formData, 'logo_url') || null),
+      banner_url: bannerUpload.url ?? (str(formData, 'banner_url') || null),
       phone: str(formData, 'phone'),
       whatsapp: str(formData, 'whatsapp'),
       address_street: str(formData, 'address_street'),
