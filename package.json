@@ -13,7 +13,7 @@
     "create-admin": "tsx scripts/create-admin.ts"
   },
   "dependencies": {
-    "next": "14.2.25",
+    "next": "14.2.35",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "@supabase/supabase-js": "^2.45.4",
@@ -34,7 +34,7 @@
     "postcss": "^8.4.41",
     "autoprefixer": "^10.4.20",
     "eslint": "^8.57.0",
-    "eslint-config-next": "14.2.25",
+    "eslint-config-next": "14.2.35",
     "tsx": "^4.19.0",
     "dotenv": "^16.4.5"
   },
