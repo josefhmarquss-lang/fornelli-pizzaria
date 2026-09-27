@@ -32,69 +32,76 @@ export default function OrderCard({
 }) {
   const nextStatus = NEXT_STATUS[order.status];
 
+  const isFinal = order.status === 'cancelled' || order.status === 'completed';
+
   return (
-    <div className="rounded-xl2 border border-brand-goldSoft/10 bg-brand-surface p-4 shadow-card">
-      <div className="mb-2 flex items-start justify-between">
-        <div>
-          <p className="font-display font-bold text-brand-cream">
-            #{order.display_number} · {order.customer_name}
-          </p>
-          <p className="text-xs text-brand-muted">
-            {new Date(order.created_at).toLocaleString('pt-BR')} ·{' '}
-            {order.fulfillment_type === 'delivery' ? 'Entrega' : 'Retirada'}
-          </p>
+    <div className="overflow-hidden rounded-xl2 border border-brand-goldSoft/10 bg-brand-surface shadow-card">
+      {/* Cabeçalho */}
+      <div className="border-b border-brand-goldSoft/10 p-4">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <p className="truncate font-display font-bold text-brand-cream">
+              #{order.display_number} · {order.customer_name}
+            </p>
+            <p className="text-xs text-brand-muted">
+              {new Date(order.created_at).toLocaleString('pt-BR')} ·{' '}
+              {order.fulfillment_type === 'delivery' ? 'Entrega' : 'Retirada'}
+            </p>
+          </div>
+          <span className="shrink-0 font-display text-lg font-bold text-brand-gold">
+            {formatCentsToBRL(order.total_cents)}
+          </span>
         </div>
-        <div className="flex flex-col items-end gap-1">
+        <div className="mt-2 flex flex-wrap gap-1.5">
           <OrderStatusBadge status={order.status} />
           <PaymentStatusBadge status={order.payment_status} />
         </div>
       </div>
 
-      <ul className="mb-2 space-y-1 border-y border-brand-goldSoft/10 py-2 text-sm text-brand-muted">
-        {order.items.map((item: OrderItem) => (
-          <li key={item.id}>
-            {item.quantity}x {item.product_name_snapshot}
-            {item.size_name_snapshot ? ` (${item.size_name_snapshot})` : ''}
-            {item.flavors_snapshot.length > 0 && (
-              <span> — {item.flavors_snapshot.map((f) => f.name).join(' / ')}</span>
-            )}
-          </li>
-        ))}
-      </ul>
+      {/* Itens e endereço */}
+      <div className="space-y-2 p-4 text-sm text-brand-muted">
+        <ul className="space-y-1">
+          {order.items.map((item: OrderItem) => (
+            <li key={item.id}>
+              {item.quantity}x {item.product_name_snapshot}
+              {item.size_name_snapshot ? ` (${item.size_name_snapshot})` : ''}
+              {item.flavors_snapshot.length > 0 && (
+                <span> — {item.flavors_snapshot.map((f) => f.name).join(' / ')}</span>
+              )}
+            </li>
+          ))}
+        </ul>
 
-      {order.fulfillment_type === 'delivery' && (
-        <p className="mb-2 text-xs text-brand-muted">
-          {order.address_street}, {order.address_number} — {order.address_neighborhood}
-          {order.address_complement ? ` (${order.address_complement})` : ''}
-        </p>
-      )}
-
-      <p className="mb-3 text-xs text-brand-muted">Telefone: {order.customer_phone}</p>
-
-      <div className="mb-3 flex items-center justify-between">
-        <span className="font-bold text-brand-gold">{formatCentsToBRL(order.total_cents)}</span>
+        {order.fulfillment_type === 'delivery' && (
+          <p className="text-xs">
+            {order.address_street}, {order.address_number} — {order.address_neighborhood}
+            {order.address_complement ? ` (${order.address_complement})` : ''}
+          </p>
+        )}
+        <p className="text-xs">Telefone: {order.customer_phone}</p>
       </div>
 
-      <div className="flex flex-col gap-2">
+      {/* Ações */}
+      <div className="space-y-2 border-t border-brand-goldSoft/10 bg-black/10 p-4">
         {nextStatus && (
           <button
             onClick={() => onChangeStatus(order.id, nextStatus)}
-            className="w-full rounded-full bg-brand-red px-3 py-2 text-sm font-semibold text-white"
+            className="w-full rounded-lg bg-brand-red py-2.5 text-sm font-semibold text-white transition hover:bg-brand-redDark"
           >
             {NEXT_STATUS_LABEL[order.status]}
           </button>
         )}
-        <div className="flex gap-2">
+        <div className={`grid gap-2 ${isFinal ? 'grid-cols-1' : 'grid-cols-2'}`}>
           <button
             onClick={() => onPrint(order)}
-            className="flex-1 rounded-full border border-brand-goldSoft/20 px-3 py-1.5 text-xs font-semibold text-brand-muted hover:text-brand-cream"
+            className="w-full rounded-lg border border-brand-goldSoft/20 py-2 text-xs font-semibold text-brand-muted transition hover:border-brand-goldSoft/40 hover:text-brand-cream"
           >
             Imprimir
           </button>
-          {order.status !== 'cancelled' && order.status !== 'completed' && (
+          {!isFinal && (
             <button
               onClick={() => onChangeStatus(order.id, 'cancelled')}
-              className="flex-1 rounded-full border border-red-500/30 px-3 py-1.5 text-xs font-semibold text-red-400"
+              className="w-full rounded-lg border border-red-500/30 py-2 text-xs font-semibold text-red-400 transition hover:bg-red-500/10"
             >
               Cancelar
             </button>
