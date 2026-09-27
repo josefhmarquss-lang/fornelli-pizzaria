@@ -71,29 +71,32 @@ export default function OrderCard({
 
       <p className="mb-3 text-xs text-brand-muted">Telefone: {order.customer_phone}</p>
 
-      <div className="flex items-center justify-between">
+      <div className="mb-3 flex items-center justify-between">
         <span className="font-bold text-brand-gold">{formatCentsToBRL(order.total_cents)}</span>
+      </div>
+
+      <div className="flex flex-col gap-2">
+        {nextStatus && (
+          <button
+            onClick={() => onChangeStatus(order.id, nextStatus)}
+            className="w-full rounded-full bg-brand-red px-3 py-2 text-sm font-semibold text-white"
+          >
+            {NEXT_STATUS_LABEL[order.status]}
+          </button>
+        )}
         <div className="flex gap-2">
           <button
             onClick={() => onPrint(order)}
-            className="rounded-full border border-brand-goldSoft/20 px-3 py-1.5 text-xs font-semibold text-brand-muted hover:text-brand-cream"
+            className="flex-1 rounded-full border border-brand-goldSoft/20 px-3 py-1.5 text-xs font-semibold text-brand-muted hover:text-brand-cream"
           >
             Imprimir
           </button>
           {order.status !== 'cancelled' && order.status !== 'completed' && (
             <button
               onClick={() => onChangeStatus(order.id, 'cancelled')}
-              className="rounded-full border border-red-500/30 px-3 py-1.5 text-xs font-semibold text-red-400"
+              className="flex-1 rounded-full border border-red-500/30 px-3 py-1.5 text-xs font-semibold text-red-400"
             >
               Cancelar
-            </button>
-          )}
-          {nextStatus && (
-            <button
-              onClick={() => onChangeStatus(order.id, nextStatus)}
-              className="rounded-full bg-brand-red px-3 py-1.5 text-xs font-semibold text-white"
-            >
-              {NEXT_STATUS_LABEL[order.status]}
             </button>
           )}
         </div>
