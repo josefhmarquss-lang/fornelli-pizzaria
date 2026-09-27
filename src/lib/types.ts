@@ -222,32 +222,55 @@ export interface Admin {
 export interface Database {
   public: {
     Tables: {
-      store_settings: { Row: StoreSettings; Insert: Partial<StoreSettings>; Update: Partial<StoreSettings> };
-      admins: { Row: Admin; Insert: Partial<Admin>; Update: Partial<Admin> };
-      categories: { Row: Category; Insert: Partial<Category>; Update: Partial<Category> };
-      products: { Row: Product; Insert: Partial<Product>; Update: Partial<Product> };
-      product_sizes: { Row: ProductSize; Insert: Partial<ProductSize>; Update: Partial<ProductSize> };
-      flavors: { Row: Flavor; Insert: Partial<Flavor>; Update: Partial<Flavor> };
+      store_settings: {
+        Row: StoreSettings;
+        Insert: Partial<StoreSettings>;
+        Update: Partial<StoreSettings>;
+        Relationships: [];
+      };
+      admins: { Row: Admin; Insert: Partial<Admin>; Update: Partial<Admin>; Relationships: [] };
+      categories: { Row: Category; Insert: Partial<Category>; Update: Partial<Category>; Relationships: [] };
+      products: { Row: Product; Insert: Partial<Product>; Update: Partial<Product>; Relationships: [] };
+      product_sizes: {
+        Row: ProductSize;
+        Insert: Partial<ProductSize>;
+        Update: Partial<ProductSize>;
+        Relationships: [];
+      };
+      flavors: { Row: Flavor; Insert: Partial<Flavor>; Update: Partial<Flavor>; Relationships: [] };
       product_flavors: {
         Row: { product_id: string; flavor_id: string };
         Insert: { product_id: string; flavor_id: string };
         Update: { product_id?: string; flavor_id?: string };
+        Relationships: [];
       };
-      crusts: { Row: Crust; Insert: Partial<Crust>; Update: Partial<Crust> };
-      extras: { Row: Extra; Insert: Partial<Extra>; Update: Partial<Extra> };
+      crusts: { Row: Crust; Insert: Partial<Crust>; Update: Partial<Crust>; Relationships: [] };
+      extras: { Row: Extra; Insert: Partial<Extra>; Update: Partial<Extra>; Relationships: [] };
       product_removable_ingredients: {
         Row: { id: string; product_id: string; name: string };
         Insert: { id?: string; product_id: string; name: string };
         Update: { name?: string };
+        Relationships: [];
       };
-      delivery_zones: { Row: DeliveryZone; Insert: Partial<DeliveryZone>; Update: Partial<DeliveryZone> };
-      coupons: { Row: Coupon; Insert: Partial<Coupon>; Update: Partial<Coupon> };
-      orders: { Row: Order; Insert: Partial<Order>; Update: Partial<Order> };
-      order_items: { Row: OrderItem; Insert: Partial<OrderItem>; Update: Partial<OrderItem> };
+      delivery_zones: {
+        Row: DeliveryZone;
+        Insert: Partial<DeliveryZone>;
+        Update: Partial<DeliveryZone>;
+        Relationships: [];
+      };
+      coupons: { Row: Coupon; Insert: Partial<Coupon>; Update: Partial<Coupon>; Relationships: [] };
+      orders: { Row: Order; Insert: Partial<Order>; Update: Partial<Order>; Relationships: [] };
+      order_items: {
+        Row: OrderItem;
+        Insert: Partial<OrderItem>;
+        Update: Partial<OrderItem>;
+        Relationships: [];
+      };
       order_status_history: {
         Row: OrderStatusHistoryRow;
         Insert: Partial<OrderStatusHistoryRow>;
         Update: Partial<OrderStatusHistoryRow>;
+        Relationships: [];
       };
       payment_events: {
         Row: {
@@ -261,6 +284,7 @@ export interface Database {
         };
         Insert: Record<string, unknown>;
         Update: Record<string, unknown>;
+        Relationships: [];
       };
     };
     Views: Record<string, never>;
