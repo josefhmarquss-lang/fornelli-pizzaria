@@ -1,6 +1,15 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  experimental: {
+    // O limite padrão de Server Actions é 1MB — fotos de celular (logo,
+    // banner, fotos de produto enviadas pelo painel) costumam passar disso
+    // facilmente, o que fazia o envio falhar silenciosamente. Alinhado com o
+    // limite de 8MB verificado em src/lib/supabase/storage.ts.
+    serverActions: {
+      bodySizeLimit: '10mb',
+    },
+  },
   images: {
     remotePatterns: [
       {
