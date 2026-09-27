@@ -105,10 +105,17 @@ export default function OrdersBoard({
 
   async function handleChangeStatus(orderId: string, status: OrderStatus) {
     const supabase = createClient();
+    const previous = orders.find((o) => o.id === orderId)?.status;
     // Atualização otimista — o listener de UPDATE acima confirma o valor real
     // vindo do banco logo em seguida.
     setOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, status } : o)));
-    await supabase.from('orders').update({ status }).eq('id', orderId);
+    const { error } = await supabase.from('orders').update({ status }).eq('id', orderId);
+    if (error) {
+      // Reverte a atualização otimista e avisa — sem isso, uma falha (ex.: de
+      // permissão no banco) fica invisível e o botão "parece" não fazer nada.
+      setOrders((prev) => prev.map((o) => (o.id === orderId && previous ? { ...o, status: previous } : o)));
+      window.alert(`Não foi possível atualizar o status do pedido: ${error.message}`);
+    }
   }
 
   function handlePrint(order: AdminOrder) {

@@ -139,6 +139,12 @@ create policy "order_items_admin_read" on public.order_items
 
 create policy "order_status_history_admin_read" on public.order_status_history
   for select using (public.is_admin());
+-- INSERT também é necessário: a trigger public.log_order_status_change()
+-- (0001_init.sql) grava aqui sempre que public.orders muda de status, e essa
+-- trigger roda com o mesmo papel de quem fez o UPDATE — sem esta policy, uma
+-- mudança de status feita pelo painel (não pela service role) falha inteira.
+create policy "order_status_history_admin_insert" on public.order_status_history
+  for insert with check (public.is_admin());
 
 create policy "payment_events_admin_read" on public.payment_events
   for select using (public.is_admin());
