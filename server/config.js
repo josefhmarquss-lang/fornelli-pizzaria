@@ -1,4 +1,5 @@
 import { readFileSync, existsSync } from 'node:fs';
+import { join } from 'node:path';
 
 /** Carrega um arquivo .env simples (sem sobrescrever variáveis já definidas). */
 export function loadEnvFile(path = '.env') {
@@ -16,9 +17,10 @@ export function getConfig(env = process.env) {
   const num = (v, d) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : d);
   return {
     port: Number(env.PORT) || 3000,
-    host: env.HOST || '127.0.0.1',
-    dbPath: env.DB_PATH || './data/prospector.db',
-    cookieSecure: env.COOKIE_SECURE === 'true',
+    host: env.HOST || (env.RAILWAY_ENVIRONMENT ? '0.0.0.0' : '127.0.0.1'),
+    // No Railway, o volume persistente informa seu caminho em RAILWAY_VOLUME_MOUNT_PATH.
+    dbPath: env.DB_PATH || (env.RAILWAY_VOLUME_MOUNT_PATH ? join(env.RAILWAY_VOLUME_MOUNT_PATH, 'prospector.db') : './data/prospector.db'),
+    cookieSecure: env.COOKIE_SECURE ? env.COOKIE_SECURE === 'true' : !!env.RAILWAY_ENVIRONMENT,
     sessionHours: num(env.SESSION_TTL_HOURS, 12),
     freq: { count: num(env.FREQ_LIMIT_COUNT, 1), days: num(env.FREQ_LIMIT_DAYS, 7) },
     dupDays: num(env.DUPLICATE_WINDOW_DAYS, 30),

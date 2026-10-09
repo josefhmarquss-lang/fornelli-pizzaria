@@ -98,3 +98,18 @@ data/     banco de dados (não versionar)
 - Mídias recebidas no WhatsApp não são baixadas (só registra o tipo).
 - Resposta automática de confirmação ao PARAR não é enviada (o número é suprimido e a conversa mostra o pedido).
 - Sem recuperação de senha por e-mail: um administrador pode criar novo usuário.
+
+---
+
+## 7. Publicar no Railway (passo a passo)
+
+O repositório já traz o `railway.json`. No Railway o servidor detecta sozinho o ambiente: escuta em `0.0.0.0`, usa cookie seguro (HTTPS) e grava o banco no **volume persistente**.
+
+1. Em railway.com: **New Project → Deploy from GitHub repo** e escolha este repositório, **branch `prospector-ai`** (em *Settings → Source → Branch*; a `main` tem outro site).
+2. No serviço: **Settings → Volumes → + New Volume**, ponto de montagem `/data`. **Sem o volume o banco é apagado a cada novo deploy.**
+3. **Variables:** `WHATSAPP_MODE=test` (mantenha assim até configurar a Meta). Os demais valores do `.env.example` são opcionais.
+4. **Settings → Networking → Generate Domain** para obter a URL pública (HTTPS).
+5. Abra a URL e **crie o administrador imediatamente** (o primeiro acesso cria a conta; deixe isso pronto antes de divulgar o endereço).
+6. Para o WhatsApp real: preencha as variáveis `WHATSAPP_*` (seção 3.1) e use `https://SUA-URL/webhook/whatsapp` como callback na Meta.
+
+Mantenha **1 réplica** (SQLite é um arquivo) e faça backup periódico do arquivo `prospector.db` (ex.: exportando o CSV pelo painel).
