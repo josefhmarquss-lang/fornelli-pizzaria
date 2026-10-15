@@ -46,6 +46,7 @@ input[type=range]{width:100%}
 .chip{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:999px;border:1px solid var(--border);background:var(--panel);cursor:pointer;font-weight:600;margin:0 6px 6px 0}
 .chip.on{border-color:var(--accent);background:rgba(24,181,122,.14)}
 .dot{width:12px;height:12px;border-radius:50%;display:inline-block}
+.dot.pic{width:24px;height:24px;background-size:cover;background-position:center;color:#fff;font-size:12px;font-weight:700;font-style:normal;display:inline-grid;place-items:center;flex:0 0 auto}
 .seg{display:flex;gap:6px;flex-wrap:wrap}
 .seg .chip{margin:0}
 .emojis{display:grid;grid-template-columns:repeat(auto-fill,minmax(38px,1fr));gap:4px;margin-top:8px;max-height:150px;overflow:auto}
@@ -200,6 +201,7 @@ function newProject(name){
 let P=null,LIB=[];
 const ui={tab:'msgs',draft:null,t:null,playing:false,shorts:false,hideCtl:false,dragId:null,emoji:false,cancelExp:false};
 function charOf(p,id){return p.chars.find(c=>c.id===id)||null}
+function avHtml(c){if(!c)return'<i class="dot pic" style="background-color:#888">?</i>';return`<i class="dot pic" style="background-color:${esc(c.color)};${c.avatar?`background-image:url(${c.avatar})`:''}">${c.avatar?'':esc((c.name||'?').trim().charAt(0).toUpperCase())}</i>`}
 function newDraft(){const c=P.chars.find(c=>!c.me)||P.chars[0];return{type:'text',sender:c?c.id:null,out:false,text:'',time:nextTime(),status:'read',img:null,scale:100,dur:12,emoji:'⚽',edit:null}}
 function nextTime(){const ms=P.messages.filter(m=>m.type!=='date');const l=ms[ms.length-1];const mt=l&&/^(\d{1,2}):(\d{2})$/.exec(l.time||'');if(!mt)return '21:30';let h=+mt[1],m=+mt[2]+1;if(m>59){m=0;h=(h+1)%24}return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')}
 
@@ -254,8 +256,8 @@ function layoutMsg(ctx,p,idx,sw,C){
  ctx.save();ctx.font=`11px ${FONT}`;const timeW=tStr?ctx.measureText(tStr).width:0;ctx.restore();
  const tickW=out&&st!=='none'?16:0,blockW=timeW+tickW;
  const nm=ch?ch.name:'?',nameCol=ch?ch.color:'#06cf9c';
- const nameDraw=(ctx,x,top)=>{ctx.save();ctx.font=`600 13px ${FONT}`;ctx.fillStyle=nameCol;ctx.textAlign='left';ctx.textBaseline='alphabetic';ctx.fillText(fit(ctx,nm,maxB-24),x+9,top+17);ctx.restore()};
- const nameW=()=>{ctx.save();ctx.font=`600 13px ${FONT}`;const w=Math.min(ctx.measureText(nm).width,maxB-24);ctx.restore();return w};
+ const nameDraw=(ctx,x,top)=>{drawAvatar(ctx,ch&&ch.avatar,nm,nameCol,x+9+8.5,top+6+8.5,8.5);ctx.save();ctx.font=`600 13px ${FONT}`;ctx.fillStyle=nameCol;ctx.textAlign='left';ctx.textBaseline='alphabetic';ctx.fillText(fit(ctx,nm,maxB-24-22),x+9+22,top+19);ctx.restore()};
+ const nameW=()=>{ctx.save();ctx.font=`600 13px ${FONT}`;const w=Math.min(ctx.measureText(nm).width,maxB-24-22)+22;ctx.restore();return w};
  if(m.type==='date'){ctx.save();ctx.font=`12.5px ${FONT}`;const w=Math.ceil(ctx.measureText(m.text||'').width)+22;ctx.restore();
   return{h:26,mt,x:(sw-w)/2,w,out:false,draw(ctx,top){ctx.save();ctx.fillStyle=C.pill;rr(ctx,(sw-w)/2,top,w,26,8);ctx.fill();ctx.fillStyle=C.pillT;ctx.font=`12.5px ${FONT}`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(m.text||'',sw/2,top+14);ctx.restore()}}}
  if(m.type==='text'){
@@ -264,7 +266,7 @@ function layoutMsg(ctx,p,idx,sw,C){
   const lastW=ctx.measureText(lines[lines.length-1]).width;let extra=false;
   if(lastW+8+blockW<=maxInner)inner=Math.max(inner,lastW+8+blockW);else{extra=true;inner=Math.max(inner,blockW)}
   ctx.restore();if(showName)inner=Math.max(inner,nameW());
-  const bw=Math.ceil(inner)+18,nameH=showName?18:0,h=6+nameH+lines.length*20+(extra?15:0)+5,x=out?sw-M-bw:M;
+  const bw=Math.ceil(inner)+18,nameH=showName?22:0,h=6+nameH+lines.length*20+(extra?15:0)+5,x=out?sw-M-bw:M;
   return{h,mt,x,w:bw,out,draw(ctx,top){bubbleShape(ctx,x,top,bw,h,out,first,bcol);if(showName)nameDraw(ctx,x,top);
    ctx.save();ctx.font=`15px ${FONT}`;ctx.fillStyle=C.text;ctx.textAlign='left';ctx.textBaseline='alphabetic';lines.forEach((l,i)=>ctx.fillText(l,x+9,top+6+nameH+(i+1)*20-5));ctx.restore();
    stamp(ctx,x+bw-9,top+h-7,tStr,out,st,tcol,false)}}}
@@ -274,7 +276,7 @@ function layoutMsg(ctx,p,idx,sw,C){
   const ratio=im?im.naturalHeight/im.naturalWidth:(isV?9/16:3/4);const ih=Math.round(Math.min(iw*ratio,iw*1.45));
   const cap=(m.text||'').trim();let lines=[],extra=false;
   if(cap){ctx.save();ctx.font=`15px ${FONT}`;lines=wrap(ctx,cap,iw-12);const lw=ctx.measureText(lines[lines.length-1]).width;extra=!(lw+8+blockW<=iw-12);ctx.restore()}
-  const nameH=showName?18:0,h=3+nameH+ih+3+(cap?(4+lines.length*20+(extra?15:0)+3):0),bw=iw+6,x=out?sw-M-bw:M;
+  const nameH=showName?22:0,h=3+nameH+ih+3+(cap?(4+lines.length*20+(extra?15:0)+3):0),bw=iw+6,x=out?sw-M-bw:M;
   return{h,mt,x,w:bw,out,draw(ctx,top){bubbleShape(ctx,x,top,bw,h,out,first,bcol);if(showName)nameDraw(ctx,x,top);
    const ix=x+3,iy=top+3+nameH;ctx.save();rr(ctx,ix,iy,iw,ih,7);ctx.clip();
    if(im)drawCover(ctx,im,ix,iy,iw,ih);else{const g=ctx.createLinearGradient(ix,iy,ix+iw,iy+ih);g.addColorStop(0,'#6b7c85');g.addColorStop(1,'#33424b');ctx.fillStyle=g;ctx.fillRect(ix,iy,iw,ih);ctx.fillStyle='rgba(255,255,255,.7)';ctx.font=`13px ${FONT}`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(isV?'Vídeo':'Foto',ix+iw/2,iy+ih/2+(isV?34:0))}
@@ -284,7 +286,7 @@ function layoutMsg(ctx,p,idx,sw,C){
    if(!cap){const pw=blockW+14;ctx.save();ctx.fillStyle='rgba(0,0,0,.42)';rr(ctx,ix+iw-pw-5,iy+ih-23,pw,18,9);ctx.fill();ctx.restore();stamp(ctx,ix+iw-12,iy+ih-9.5,tStr,out,st,'#fff',true)}
    else{ctx.save();ctx.font=`15px ${FONT}`;ctx.fillStyle=C.text;ctx.textAlign='left';ctx.textBaseline='alphabetic';lines.forEach((l,i)=>ctx.fillText(l,x+9,iy+ih+4+(i+1)*20-5));ctx.restore();stamp(ctx,x+bw-9,top+h-7,tStr,out,st,tcol,false)}}}}
  if(m.type==='audio'){
-  const bw=Math.min(maxB,246),nameH=showName?18:0,h=nameH+56,x=out?sw-M-bw:M;
+  const bw=Math.min(maxB,246),nameH=showName?22:0,h=nameH+56,x=out?sw-M-bw:M;
   return{h,mt,x,w:bw,out,draw(ctx,top){bubbleShape(ctx,x,top,bw,h,out,first,bcol);if(showName)nameDraw(ctx,x,top);
    const cy=top+nameH+27;const ax=out?x+bw-25:x+25;drawAvatar(ctx,ch&&ch.avatar,nm,nameCol,ax,cy,17);
    const px=out?x+22:x+56,wx=out?x+38:x+72,wx2=out?x+bw-52:x+bw-12;
@@ -440,7 +442,7 @@ function renderBody(){const b=$('#tabBody');
 const TYPES=[['text','💬 Texto'],['image','🖼️ Foto'],['audio','🎤 Áudio'],['video','🎬 Vídeo'],['sticker','😀 Figurinha'],['date','📅 Data']];
 function bind(s,k,v,extra=''){return`data-s="${s}" data-k="${k}" ${extra}`}
 function renderComposer(){const d=ui.draft;if(!d)return;
- const chips=P.chars.map(c=>`<button class="chip ${d.sender===c.id?'on':''}" data-a="pickSender" data-id="${c.id}"><i class="dot" style="background:${esc(c.color)}"></i>${esc(c.name)}</button>`).join('');
+ const chips=P.chars.map(c=>`<button class="chip ${d.sender===c.id?'on':''}" data-a="pickSender" data-id="${c.id}">${avHtml(c)}${esc(c.name)}</button>`).join('');
  let body='';
  const caption=`<label class="l">Legenda (opcional)</label><textarea rows="2" data-s="draft" data-k="text" placeholder="Legenda…">${esc(d.text)}</textarea>`;
  if(d.type==='text')body=`<label class="l">Mensagem</label><textarea id="dText" rows="3" data-s="draft" data-k="text" placeholder="Digite a mensagem… (Enter adiciona)">${esc(d.text)}</textarea>`;
@@ -464,7 +466,7 @@ function sumOf(m){const ch=charOf(P,m.sender);const n=ch?ch.name:'';switch(m.typ
 function renderList(){const el=$('#mlist');if(!el)return;$('#mcount').textContent=P.messages.length;
  if(!P.messages.length){el.innerHTML='<p class="muted">Nenhuma mensagem ainda. Adicione a primeira acima.</p>';return}
  el.innerHTML=P.messages.map((m,i)=>{const[a,b]=sumOf(m);const ch=charOf(P,m.sender);
-  return`<div class="mrow" draggable="true" data-id="${m.id}"><span class="handle" title="Arraste para reordenar">⋮⋮</span><i class="dot" style="background:${m.type==='date'?'#999':esc(ch?ch.color:'#888')}"></i>
+  return`<div class="mrow" draggable="true" data-id="${m.id}"><span class="handle" title="Arraste para reordenar">⋮⋮</span>${m.type==='date'?'<i class="dot" style="background:#999"></i>':avHtml(ch)}
   <div class="sum">${esc(a)}<small>${esc(b)}${m.type!=='date'?` · ${m.out?'enviada':'recebida'} · ${esc(m.time||'')}`:''}</small></div>
   <button class="b" data-a="upMsg" data-id="${m.id}" title="Subir" ${i===0?'disabled':''}>▲</button><button class="b" data-a="downMsg" data-id="${m.id}" title="Descer" ${i===P.messages.length-1?'disabled':''}>▼</button>
   <button class="b" data-a="editMsg" data-id="${m.id}" title="Editar">✏️</button><button class="b" data-a="dupMsg" data-id="${m.id}" title="Duplicar">⧉</button><button class="b" data-a="delMsg" data-id="${m.id}" title="Excluir">🗑</button></div>`}).join('')}
