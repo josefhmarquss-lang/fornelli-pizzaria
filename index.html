@@ -46,7 +46,7 @@ input[type=range]{width:100%}
 .chip{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:999px;border:1px solid var(--border);background:var(--panel);cursor:pointer;font-weight:600;margin:0 6px 6px 0}
 .chip.on{border-color:var(--accent);background:rgba(24,181,122,.14)}
 .dot{width:12px;height:12px;border-radius:50%;display:inline-block}
-.dot.pic{width:24px;height:24px;background-size:cover;background-position:center;color:#fff;font-size:12px;font-weight:700;font-style:normal;display:inline-grid;place-items:center;flex:0 0 auto}
+.dot.pic{width:34px;height:34px;background-size:cover;background-position:center;color:#fff;font-size:15px;font-weight:700;font-style:normal;display:inline-grid;place-items:center;flex:0 0 auto}
 .seg{display:flex;gap:6px;flex-wrap:wrap}
 .seg .chip{margin:0}
 .emojis{display:grid;grid-template-columns:repeat(auto-fill,minmax(38px,1fr));gap:4px;margin-top:8px;max-height:150px;overflow:auto}
@@ -246,18 +246,23 @@ function bubbleShape(ctx,x,top,w,h,out,first,col){ctx.save();ctx.fillStyle=col;c
  if(first){ctx.beginPath();if(out){ctx.moveTo(x+w-1,top);ctx.lineTo(x+w+7,top);ctx.lineTo(x+w-1,top+9)}else{ctx.moveTo(x+1,top);ctx.lineTo(x-7,top);ctx.lineTo(x+1,top+9)}ctx.closePath();ctx.fill()}ctx.restore()}
 
 function layoutMsg(ctx,p,idx,sw,C){
+ const m=p.messages[idx],prev=p.messages[idx-1],lead=(p.chat.group&&!m.out&&m.type!=='date')?44:0;
+ const o=layoutMsg0(ctx,p,idx,sw,C,lead);if(!lead||!o.h)return o;
+ const first=!prev||prev.type==='date'||prev.out!==m.out||prev.sender!==m.sender,ch=charOf(p,m.sender),d=o.draw;
+ o.draw=(ctx,top)=>{if(first)drawAvatar(ctx,ch&&ch.avatar,ch?ch.name:'?',ch?ch.color:'#8696a0',29,top+19,19);d(ctx,top)};return o}
+function layoutMsg0(ctx,p,idx,sw,C,lead){
  const m=p.messages[idx],prev=p.messages[idx-1];
  const first=!prev||prev.type==='date'||prev.out!==m.out||prev.sender!==m.sender;
  const mt=idx===0?6:(m.type==='date'?12:(first?9:2));
- const M=14,maxB=Math.round(sw*0.78),out=!!m.out;
+ const M=14,maxB=Math.round((sw-lead)*0.78),out=!!m.out;
  const ch=charOf(p,m.sender);
  const showName=p.chat.group&&!out&&first&&m.type!=='date'&&m.type!=='sticker';
  const bcol=out?C.outb:C.inb,tcol=out?C.timeOut:C.time,tStr=m.time||'',st=m.status||'none';
  ctx.save();ctx.font=`11px ${FONT}`;const timeW=tStr?ctx.measureText(tStr).width:0;ctx.restore();
  const tickW=out&&st!=='none'?16:0,blockW=timeW+tickW;
  const nm=ch?ch.name:'?',nameCol=ch?ch.color:'#06cf9c';
- const nameDraw=(ctx,x,top)=>{drawAvatar(ctx,ch&&ch.avatar,nm,nameCol,x+9+8.5,top+6+8.5,8.5);ctx.save();ctx.font=`600 13px ${FONT}`;ctx.fillStyle=nameCol;ctx.textAlign='left';ctx.textBaseline='alphabetic';ctx.fillText(fit(ctx,nm,maxB-24-22),x+9+22,top+19);ctx.restore()};
- const nameW=()=>{ctx.save();ctx.font=`600 13px ${FONT}`;const w=Math.min(ctx.measureText(nm).width,maxB-24-22)+22;ctx.restore();return w};
+ const nameDraw=(ctx,x,top)=>{ctx.save();ctx.font=`600 13px ${FONT}`;ctx.fillStyle=nameCol;ctx.textAlign='left';ctx.textBaseline='alphabetic';ctx.fillText(fit(ctx,nm,maxB-24),x+9,top+17);ctx.restore()};
+ const nameW=()=>{ctx.save();ctx.font=`600 13px ${FONT}`;const w=Math.min(ctx.measureText(nm).width,maxB-24);ctx.restore();return w};
  if(m.type==='date'){ctx.save();ctx.font=`12.5px ${FONT}`;const w=Math.ceil(ctx.measureText(m.text||'').width)+22;ctx.restore();
   return{h:26,mt,x:(sw-w)/2,w,out:false,draw(ctx,top){ctx.save();ctx.fillStyle=C.pill;rr(ctx,(sw-w)/2,top,w,26,8);ctx.fill();ctx.fillStyle=C.pillT;ctx.font=`12.5px ${FONT}`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(m.text||'',sw/2,top+14);ctx.restore()}}}
  if(m.type==='text'){
@@ -266,7 +271,7 @@ function layoutMsg(ctx,p,idx,sw,C){
   const lastW=ctx.measureText(lines[lines.length-1]).width;let extra=false;
   if(lastW+8+blockW<=maxInner)inner=Math.max(inner,lastW+8+blockW);else{extra=true;inner=Math.max(inner,blockW)}
   ctx.restore();if(showName)inner=Math.max(inner,nameW());
-  const bw=Math.ceil(inner)+18,nameH=showName?22:0,h=6+nameH+lines.length*20+(extra?15:0)+5,x=out?sw-M-bw:M;
+  const bw=Math.ceil(inner)+18,nameH=showName?18:0,h=6+nameH+lines.length*20+(extra?15:0)+5,x=out?sw-M-bw:M+lead;
   return{h,mt,x,w:bw,out,draw(ctx,top){bubbleShape(ctx,x,top,bw,h,out,first,bcol);if(showName)nameDraw(ctx,x,top);
    ctx.save();ctx.font=`15px ${FONT}`;ctx.fillStyle=C.text;ctx.textAlign='left';ctx.textBaseline='alphabetic';lines.forEach((l,i)=>ctx.fillText(l,x+9,top+6+nameH+(i+1)*20-5));ctx.restore();
    stamp(ctx,x+bw-9,top+h-7,tStr,out,st,tcol,false)}}}
@@ -276,7 +281,7 @@ function layoutMsg(ctx,p,idx,sw,C){
   const ratio=im?im.naturalHeight/im.naturalWidth:(isV?9/16:3/4);const ih=Math.round(Math.min(iw*ratio,iw*1.45));
   const cap=(m.text||'').trim();let lines=[],extra=false;
   if(cap){ctx.save();ctx.font=`15px ${FONT}`;lines=wrap(ctx,cap,iw-12);const lw=ctx.measureText(lines[lines.length-1]).width;extra=!(lw+8+blockW<=iw-12);ctx.restore()}
-  const nameH=showName?22:0,h=3+nameH+ih+3+(cap?(4+lines.length*20+(extra?15:0)+3):0),bw=iw+6,x=out?sw-M-bw:M;
+  const nameH=showName?18:0,h=3+nameH+ih+3+(cap?(4+lines.length*20+(extra?15:0)+3):0),bw=iw+6,x=out?sw-M-bw:M+lead;
   return{h,mt,x,w:bw,out,draw(ctx,top){bubbleShape(ctx,x,top,bw,h,out,first,bcol);if(showName)nameDraw(ctx,x,top);
    const ix=x+3,iy=top+3+nameH;ctx.save();rr(ctx,ix,iy,iw,ih,7);ctx.clip();
    if(im)drawCover(ctx,im,ix,iy,iw,ih);else{const g=ctx.createLinearGradient(ix,iy,ix+iw,iy+ih);g.addColorStop(0,'#6b7c85');g.addColorStop(1,'#33424b');ctx.fillStyle=g;ctx.fillRect(ix,iy,iw,ih);ctx.fillStyle='rgba(255,255,255,.7)';ctx.font=`13px ${FONT}`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(isV?'Vídeo':'Foto',ix+iw/2,iy+ih/2+(isV?34:0))}
@@ -286,7 +291,7 @@ function layoutMsg(ctx,p,idx,sw,C){
    if(!cap){const pw=blockW+14;ctx.save();ctx.fillStyle='rgba(0,0,0,.42)';rr(ctx,ix+iw-pw-5,iy+ih-23,pw,18,9);ctx.fill();ctx.restore();stamp(ctx,ix+iw-12,iy+ih-9.5,tStr,out,st,'#fff',true)}
    else{ctx.save();ctx.font=`15px ${FONT}`;ctx.fillStyle=C.text;ctx.textAlign='left';ctx.textBaseline='alphabetic';lines.forEach((l,i)=>ctx.fillText(l,x+9,iy+ih+4+(i+1)*20-5));ctx.restore();stamp(ctx,x+bw-9,top+h-7,tStr,out,st,tcol,false)}}}}
  if(m.type==='audio'){
-  const bw=Math.min(maxB,246),nameH=showName?22:0,h=nameH+56,x=out?sw-M-bw:M;
+  const bw=Math.min(maxB,246),nameH=showName?18:0,h=nameH+56,x=out?sw-M-bw:M+lead;
   return{h,mt,x,w:bw,out,draw(ctx,top){bubbleShape(ctx,x,top,bw,h,out,first,bcol);if(showName)nameDraw(ctx,x,top);
    const cy=top+nameH+27;const ax=out?x+bw-25:x+25;drawAvatar(ctx,ch&&ch.avatar,nm,nameCol,ax,cy,17);
    const px=out?x+22:x+56,wx=out?x+38:x+72,wx2=out?x+bw-52:x+bw-12;
@@ -298,7 +303,7 @@ function layoutMsg(ctx,p,idx,sw,C){
    stamp(ctx,x+bw-(out?52:9),top+h-7,tStr,out,st,tcol,false)}}}
  if(m.type==='sticker'){
   const im=getImg(m.img),size=112;let w=size,h=size;if(im){const r=im.naturalHeight/im.naturalWidth;if(r>1){h=size;w=size/r}else{w=size;h=size*r}}
-  const x=out?sw-M-w:M;
+  const x=out?sw-M-w:M+lead;
   return{h,mt,x,w,out,draw(ctx,top){ctx.save();if(im)ctx.drawImage(im,x,top,w,h);else{ctx.font=`${Math.round(size*.78)}px ${FONT}`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#000';ctx.fillText(m.emoji||'⚽',x+w/2,top+h/2+4)}
    if(tStr){const pw=blockW+14;ctx.fillStyle='rgba(0,0,0,.4)';rr(ctx,x+w-pw-2,top+h-20,pw,18,9);ctx.fill()}ctx.restore();
    if(tStr)stamp(ctx,x+w-9,top+h-6.5,tStr,out,st,'#fff',true)}}}
