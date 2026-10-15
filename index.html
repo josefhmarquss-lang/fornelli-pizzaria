@@ -153,7 +153,7 @@ input[type=text],input[type=number],select,textarea,input:not([type]){font-size:
     <button class="btn" data-a="next" title="Próxima mensagem">⏭</button>
     <button class="btn" data-a="restart" title="Reiniciar">⟲</button>
     <button class="btn" data-a="showAll" title="Mostrar tudo">⏹</button>
-    <button class="btn" data-a="scrollReset" title="Voltar ao fim da conversa">⤓</button>
+    <button class="btn" data-a="scrollReset" title="Voltar à posição inicial">⤓</button>
     <input type="range" id="scrub" min="0" max="1000" value="1000" aria-label="Linha do tempo">
     <span class="muted" id="tlabel">0:00</span>
     <select id="speed" aria-label="Velocidade"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
@@ -223,7 +223,7 @@ function newProject(name){
 
 /* ============ estado ============ */
 let P=null,LIB=[];
-const ui={view:{off:0,max:0},tab:'msgs',draft:null,t:null,playing:false,shorts:false,hideCtl:false,dragId:null,emoji:false,cancelExp:false};
+const ui={view:{off:0,min:0,max:0},tab:'msgs',draft:null,t:null,playing:false,shorts:false,hideCtl:false,dragId:null,emoji:false,cancelExp:false};
 function charOf(p,id){return p.chars.find(c=>c.id===id)||null}
 function avHtml(c){if(!c)return'<i class="dot pic" style="background-color:#888">?</i>';return`<i class="dot pic" style="background-color:${esc(c.color)};${c.avatar?`background-image:url(${c.avatar})`:''}">${c.avatar?'':esc((c.name||'?').trim().charAt(0).toUpperCase())}</i>`}
 function newDraft(){const c=P.chars.find(c=>!c.me)||P.chars[0];return{type:'text',sender:c?c.id:null,out:false,text:'',time:nextTime(),status:'read',img:null,scale:100,dur:12,emoji:'⚽',edit:null}}
@@ -383,8 +383,9 @@ function drawScreen(ctx,sw,sh,p,t,view){
  const ents=list.map(it=>{const o=layoutMsg(ctx,p,it.i,sw,C);const e=it.an==='none'?1:ease(it.a);return{it,o,e,space:(o.h+o.mt)*e}});
  let sum=0;for(const en of ents)sum+=en.space;
  let tyE=0;if(ty){tyE=ease(ty.a);sum+=(34+9)*tyE}
- const maxOff=Math.max(0,sum-avail);if(view)view.max=maxOff;
- let y=sum<=avail?hdrH+2:bottom-sum+clamp(view?view.off:0,0,maxOff);
+ const base=sum<=avail?hdrH+2:bottom-sum,offMin=Math.min(0,(hdrH+30-sum)-base),offMax=Math.max(0,(bottom-30)-base);
+ if(view){view.min=offMin;view.max=offMax}
+ let y=base+clamp(view?view.off:0,offMin,offMax);
  for(const{it,o,e,space}of ents){const top=y+o.mt*e;y+=space;if(y<hdrH-12)continue;if(top>sh)break;ctx.save();
   if(it.an!=='none')ctx.globalAlpha=clamp(it.a*1.5,0,1);
   if(it.an==='slide')ctx.translate(0,(1-e)*18);
@@ -416,10 +417,10 @@ function fitCanvas(){const wrap=$('#cwrap'),cv=$('#pv');if(!P)return;const aw=wr
 (function(){const cv=$('#pv');let st=null;
  const ppl=()=>{const r=cv.getBoundingClientRect().width;return(!ui.shorts&&P.look.frame)?r/376:r/360};
  cv.addEventListener('pointerdown',e=>{if(ui.playing)pause();st={y:e.clientY,off:ui.view.off,pid:e.pointerId};try{cv.setPointerCapture(e.pointerId)}catch(x){}cv.style.cursor='grabbing'});
- cv.addEventListener('pointermove',e=>{if(!st||e.pointerId!==st.pid)return;ui.view.off=clamp(st.off+(e.clientY-st.y)/ppl(),0,ui.view.max);drawPreview()});
+ cv.addEventListener('pointermove',e=>{if(!st||e.pointerId!==st.pid)return;ui.view.off=clamp(st.off+(e.clientY-st.y)/ppl(),ui.view.min,ui.view.max);drawPreview()});
  const end=e=>{if(st&&e.pointerId===st.pid){st=null;cv.style.cursor='grab'}};
  cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
- cv.addEventListener('wheel',e=>{e.preventDefault();ui.view.off=clamp(ui.view.off-e.deltaY/ppl(),0,ui.view.max);drawPreview()},{passive:false});
+ cv.addEventListener('wheel',e=>{e.preventDefault();ui.view.off=clamp(ui.view.off-e.deltaY/ppl(),ui.view.min,ui.view.max);drawPreview()},{passive:false});
 })();
 
 /* ============ player ============ */
@@ -645,8 +646,8 @@ const ACTIONS={
  delProj:async b=>{if(!await askConfirm('Excluir este projeto definitivamente?')){openProjects();return}await DB.del('projects',b.dataset.id);if(P.id===b.dataset.id){const l=await DB.all('projects');await openProject(l[0]||newProject())}openProjects()},
  importProj:async()=>{const f=await pickFile('.json,application/json');if(!f)return;try{const d=JSON.parse(await f.text());const p=d.project||d;if(!Array.isArray(p.messages)||!Array.isArray(p.chars))throw 0;p.id=uid();p.updatedAt=Date.now();p.name=p.name||'Importado';await saveNow();await openProject(normalize(p));ACTIONS.closeModal();toast('Projeto importado')}catch(e){toast('Arquivo de projeto inválido')}},
  exportProj:()=>{download(new Blob([JSON.stringify({zapmock:1,project:P})],{type:'application/json'}),slug(P.name)+'.zapmock.json')},
- expPNGscreen:async()=>{await preload(allSrcs());const c=document.createElement('canvas');c.width=1080;c.height=1920;drawComposition(c.getContext('2d'),1080,1920,P,ui.t,'shorts',{off:ui.view.off,max:0});dlCanvas(c,'-1080x1920.png')},
- expPNGhi:async()=>{await preload(allSrcs());const k=4,w=360*k,h=740*k;const c=document.createElement('canvas');c.width=w;c.height=h;drawComposition(c.getContext('2d'),w,h,P,ui.t,'screen',{off:ui.view.off,max:0});dlCanvas(c,'-alta-resolucao.png')},
+ expPNGscreen:async()=>{await preload(allSrcs());const c=document.createElement('canvas');c.width=1080;c.height=1920;drawComposition(c.getContext('2d'),1080,1920,P,ui.t,'shorts',{off:ui.view.off,min:0,max:0});dlCanvas(c,'-1080x1920.png')},
+ expPNGhi:async()=>{await preload(allSrcs());const k=4,w=360*k,h=740*k;const c=document.createElement('canvas');c.width=w;c.height=h;drawComposition(c.getContext('2d'),w,h,P,ui.t,'screen',{off:ui.view.off,min:0,max:0});dlCanvas(c,'-alta-resolucao.png')},
  expPNGfull:async()=>{await preload(allSrcs());const k=3,sh=tallHeight(P),c=document.createElement('canvas');c.width=360*k;c.height=sh*k;const x=c.getContext('2d');x.scale(k,k);drawScreen(x,360,sh,P,null);dlCanvas(c,'-conversa-inteira.png')},
  expZip:()=>exportZip(),expVideo:()=>exportVideo(),
  cancelExport:()=>{ui.cancelExp=true}
