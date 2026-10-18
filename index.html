@@ -3,6 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b6e5f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ZapMock">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>ZapMock Studio</title>
 <style>
 :root{--bg:#f3f5f4;--panel:#fff;--card:#f7f9f8;--text:#14201c;--muted:#6b7a74;--border:#dfe5e2;--accent:#18b57a;--accent2:#0e8f5f;--danger:#e5484d;--shadow:0 6px 24px rgba(20,32,28,.08)}
@@ -21,7 +29,9 @@ body.shorts .app{padding-left:0;padding-right:0}
 .saved{font-size:12px;color:var(--muted);white-space:nowrap}
 .saved.fail{color:var(--danger);font-weight:700}
 .cloud.ok{color:var(--accent2)}
-@media (max-width:520px){#cloud{font-size:0}#cloud::before{content:attr(data-i);font-size:15px}}
+body.phone #cloud{font-size:0}
+body.phone #cloud::before{content:attr(data-i);font-size:15px}
+
 .grow{flex:1}
 .btn{padding:10px 14px;border-radius:12px;border:1px solid var(--border);background:var(--card);cursor:pointer;font-weight:600;white-space:nowrap;min-height:42px}
 .btn:hover{border-color:var(--accent)}
@@ -94,20 +104,19 @@ body.shorts .stage{background:#000}
 body.shorts #sbar{display:flex}
 body.shorts.hidectl .player{display:none}
 body.shorts #sbar .btn{background:rgba(20,20,20,.7);color:#fff;border-color:#444}
-@media(max-width:700px){
- .main{grid-template-columns:1fr}
- .panel{border-right:0}
- body[data-view=edit] .stage{display:none}
- body[data-view=preview] .panel{display:none}
- .mobnav{display:flex;gap:8px;padding:8px;background:var(--panel);border-top:1px solid var(--border)}
- .mobnav .btn{flex:1}
- .mobnav .btn.on{background:var(--accent);color:#fff;border-color:var(--accent)}
- .logo b+span{display:none}
- .top{gap:6px;padding:8px}
- .pname{flex:1}
- .saved{font-size:11px}
- #toast{bottom:90px}
-}
+body.phone .main{grid-template-columns:1fr}
+body.phone .panel{border-right:0}
+body.phone[data-view=edit] .stage{display:none}
+body.phone[data-view=preview] .panel{display:none}
+body.phone .mobnav{display:flex;gap:8px;padding:8px;background:var(--panel);border-top:1px solid var(--border)}
+body.phone .mobnav .btn{flex:1}
+body.phone .mobnav .btn.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+body.phone .logo b+span{display:none}
+body.phone .top{gap:6px;padding:8px}
+body.phone .pname{flex:1}
+body.phone .saved{font-size:11px}
+body.phone #toast{bottom:90px}
+
 
 html{-webkit-text-size-adjust:100%}
 body{overscroll-behavior:none}
@@ -125,13 +134,41 @@ input[type=text],input[type=number],select,textarea,input:not([type]){font-size:
  .tab{padding:11px 15px}.chip{padding:10px 14px}
  .player .btn{min-width:46px}
 }
-@media (max-width:520px){
- .logo b{display:none}
- .tl .g{grid-template-columns:repeat(2,1fr)}
- .emojis{grid-template-columns:repeat(auto-fill,minmax(44px,1fr))}
-}
+body.phone .logo b{display:none}
+body.phone .tl .g{grid-template-columns:repeat(2,1fr)}
+body.phone .emojis{grid-template-columns:repeat(auto-fill,minmax(44px,1fr))}
+
 #pv{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
-@media (max-width:700px){.mobnav{padding-bottom:max(8px,env(safe-area-inset-bottom,0px))}.mobnav .btn{padding:10px 6px}}
+body.phone .mobnav{padding-bottom:max(8px,env(safe-area-inset-bottom,0px))}
+body.phone .mobnav .btn{padding:10px 6px}
+
+.main>*{min-width:0}
+.top>*{min-width:0}
+.pname{min-width:40px}
+.top .btn{flex:0 0 auto}
+body.phone .top .lbl{display:none}
+body.phone .top .btn{padding:8px 11px}
+body.phone .top{gap:6px}
+body.phone .top{flex-wrap:wrap}
+body.phone .pname{flex:1 1 100%;order:9;padding:8px 10px}
+body.phone .logo{flex:0 0 auto}
+body.phone .top .grow{flex:1 1 0}
+body.phone #composer .btn.pri.big{flex:1 1 100%;order:-1}
+body.phone .logo .lg{width:30px;height:30px}
+
+
+body.phone.shorts .mobnav{display:none}
+@media (orientation:landscape) and (max-height:500px){
+ body.phone .logo{display:none}
+ body.phone .top{flex-wrap:nowrap;padding:6px 10px}
+ body.phone .pname{flex:1 1 120px;order:0;padding:6px 10px;min-height:36px}
+ body.phone .top .btn{min-height:38px;padding:4px 10px}
+ body.phone .mobnav{padding:4px 10px}
+ body.phone .mobnav .btn{min-height:36px;padding:4px 6px}
+ body.phone .player{padding:4px 10px;gap:6px}
+ body.phone .player .btn{min-height:36px;padding:2px 10px}
+ body.phone #cwrap{padding:2px}
+}
 </style>
 </head>
 <body>
@@ -143,8 +180,8 @@ input[type=text],input[type=number],select,textarea,input:not([type]){font-size:
   <input id="pname" class="pname" data-s="proj" data-k="name" aria-label="Nome do projeto" placeholder="Nome do projeto">
   <span id="saved" class="saved">Salvo</span><span id="cloud" class="saved cloud" data-i="📱">📱 Só neste aparelho</span>
   <div class="grow"></div>
-  <button class="btn" data-a="projects">📁 Projetos</button>
-  <button class="btn" data-a="shorts">📱 Shorts</button>
+  <button class="btn" data-a="projects" aria-label="Projetos">📁<span class="lbl"> Projetos</span></button>
+  <button class="btn" data-a="shorts" aria-label="Modo Shorts">📱<span class="lbl"> Shorts</span></button>
   <button class="btn ico" data-a="toggleTheme" title="Tema claro/escuro">🌓</button>
  </header>
  <main class="main">
@@ -227,7 +264,7 @@ function newProject(name){
 
 /* ============ estado ============ */
 let P=null,LIB=[];
-const ui={dirty:false,view:{off:0,min:0,max:0,hits:[],sel:null,area:[0,0]},tab:'msgs',draft:null,t:null,playing:false,shorts:false,hideCtl:false,dragId:null,emoji:false,cancelExp:false};
+const ui={noClick:0,dirty:false,view:{off:0,min:0,max:0,hits:[],sel:null,area:[0,0]},tab:'msgs',draft:null,t:null,playing:false,shorts:false,hideCtl:false,dragId:null,emoji:false,cancelExp:false};
 function charOf(p,id){return p.chars.find(c=>c.id===id)||null}
 function avHtml(c){if(!c)return'<i class="dot pic" style="background-color:#888">?</i>';return`<i class="dot pic" style="background-color:${esc(c.color)};${c.avatar?`background-image:url(${c.avatar})`:''}">${c.avatar?'':esc((c.name||'?').trim().charAt(0).toUpperCase())}</i>`}
 function newDraft(){const c=P.chars.find(c=>!c.me)||P.chars[0];return{type:'text',sender:c?c.id:null,out:false,text:'',time:nextTime(),status:'read',img:null,scale:100,dur:12,emoji:'⚽',edit:null}}
@@ -424,16 +461,20 @@ function fitCanvas(){const wrap=$('#cwrap'),cv=$('#pv');if(!P)return;const aw=wr
 /* rolar a conversa arrastando a tela */
 function hitAt(cx,cy){const cv=$('#pv'),r=cv.getBoundingClientRect(),k=cv.width/r.width,X=(cx-r.left)*k,Y=(cy-r.top)*k,a=ui.view.area;if(Y<a[0]||Y>a[1])return null;const hs=ui.view.hits;for(let i=hs.length-1;i>=0;i--){const h=hs[i];if(X>=h.X&&X<=h.X+h.W&&Y>=h.Y&&Y<=h.Y+h.H)return h.id}return null}
 function setView(v){document.body.dataset.view=v;document.querySelectorAll('.mobnav .btn[data-v]').forEach(x=>x.classList.toggle('on',x.dataset.v===v));if(v==='preview')setTimeout(fitCanvas,30)}
-const isPhone=()=>matchMedia('(max-width:700px)').matches;
-function pickMsg(id){if(ui.tab!=='msgs')setTab('msgs');ACTIONS.editMsg({dataset:{id}});if(isPhone())setView('edit')}
-(function(){const cv=$('#pv');let st=null;
+const isPhone=()=>document.body.classList.contains('phone');
+function computePhone(){let small=false,touch=false;try{small=Math.min(screen.width||9999,screen.height||9999)<=600;touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0}catch(e){}return innerWidth<=700||(small&&touch)}
+function applyMode(){const ph=computePhone(),was=document.body.classList.contains('phone');document.body.classList.toggle('phone',ph);if(ph!==was){if(ph&&!ui.shorts)setView(document.body.dataset.view==='edit'?'edit':'preview');setTimeout(fitCanvas,30)}}
+function pickMsg(id){ui.noClick=performance.now()+500;if(ui.tab!=='msgs')setTab('msgs');ACTIONS.editMsg({dataset:{id}});if(isPhone())setView('edit')}
+window.addEventListener('click',e=>{if(performance.now()<ui.noClick){e.stopPropagation();e.preventDefault()}},true);
+(function(){const cv=$('#pv');let st=null,tapId=null,tapOn=false;
  const ppl=()=>{const r=cv.getBoundingClientRect().width;return(!ui.shorts&&P.look.frame)?r/376:r/360};
- cv.addEventListener('pointerdown',e=>{if(ui.playing)pause();st={x:e.clientX,y:e.clientY,off:ui.view.off,pid:e.pointerId,moved:false};try{cv.setPointerCapture(e.pointerId)}catch(x){}cv.style.cursor='grabbing'});
+ cv.addEventListener('pointerdown',e=>{if(ui.playing)pause();tapOn=false;st={x:e.clientX,y:e.clientY,off:ui.view.off,pid:e.pointerId,moved:false};try{cv.setPointerCapture(e.pointerId)}catch(x){}cv.style.cursor='grabbing'});
  cv.addEventListener('pointermove',e=>{if(!st){if(e.pointerType==='mouse'&&!ui.shorts)cv.style.cursor=hitAt(e.clientX,e.clientY)?'pointer':'grab';return}if(e.pointerId!==st.pid)return;
   if(Math.abs(e.clientY-st.y)>6||Math.abs(e.clientX-st.x)>6)st.moved=true;
   if(st.moved){ui.view.off=clamp(st.off+(e.clientY-st.y)/ppl(),ui.view.min,ui.view.max);drawPreview()}});
  cv.addEventListener('pointerup',e=>{if(!st||e.pointerId!==st.pid)return;const tap=!st.moved;st=null;cv.style.cursor='grab';
-  if(tap&&!ui.shorts){const id=hitAt(e.clientX,e.clientY);if(id)pickMsg(id);else if(ui.view.sel){ui.view.sel=null;drawPreview()}}});
+  if(tap&&!ui.shorts){tapId=hitAt(e.clientX,e.clientY);tapOn=true}});
+ cv.addEventListener('click',()=>{if(!tapOn)return;tapOn=false;const id=tapId;tapId=null;if(id)pickMsg(id);else if(ui.view.sel){ui.view.sel=null;drawPreview()}});
  cv.addEventListener('pointercancel',e=>{if(st&&e.pointerId===st.pid){st=null;cv.style.cursor='grab'}});
  cv.addEventListener('wheel',e=>{e.preventDefault();ui.view.off=clamp(ui.view.off-e.deltaY/ppl(),ui.view.min,ui.view.max);drawPreview()},{passive:false});
 })();
@@ -807,7 +848,7 @@ async function exportVideo(){
 
 /* ============ início ============ */
 async function init(){
- document.body.dataset.view='edit';
+ document.body.dataset.view='edit';applyMode();
  try{const th=localStorage.getItem('zm-theme');if(th)document.documentElement.dataset.theme=th;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark'}catch(e){}
  try{await DB.open()}catch(e){toast('O navegador bloqueou o armazenamento principal. Usando modo reduzido (sem imagens grandes).')}
  LIB=await DB.all('library').catch(()=>[]);
@@ -815,8 +856,10 @@ async function init(){
  await openProject(p||newProject());
  if(isPhone()){setView('preview');toast('Toque numa mensagem para editar')}
  Sync.init();
- new ResizeObserver(()=>fitCanvas()).observe($('#cwrap'));window.addEventListener('resize',fitCanvas);window.addEventListener('orientationchange',()=>setTimeout(fitCanvas,300))}
+ new ResizeObserver(()=>fitCanvas()).observe($('#cwrap'));window.addEventListener('resize',()=>{applyMode();fitCanvas()});window.addEventListener('orientationchange',()=>setTimeout(()=>{applyMode();fitCanvas()},300))}
 init();
+/* app instalável: guarda o app para abrir offline */
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){window.addEventListener('load',()=>{try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}})}
 </script>
 </body>
 </html>
