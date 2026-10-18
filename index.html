@@ -19,6 +19,9 @@ body.shorts .app{padding-left:0;padding-right:0}
 .lg{display:grid;place-items:center;width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,#18b57a,#0b6e5f);color:#fff;font-weight:800}
 .pname{min-width:0;flex:0 1 240px;padding:8px 10px;border:1px solid var(--border);border-radius:10px;background:var(--card)}
 .saved{font-size:12px;color:var(--muted);white-space:nowrap}
+.saved.fail{color:var(--danger);font-weight:700}
+.cloud.ok{color:var(--accent2)}
+@media (max-width:520px){#cloud{font-size:0}#cloud::before{content:attr(data-i);font-size:15px}}
 .grow{flex:1}
 .btn{padding:10px 14px;border-radius:12px;border:1px solid var(--border);background:var(--card);cursor:pointer;font-weight:600;white-space:nowrap;min-height:42px}
 .btn:hover{border-color:var(--accent)}
@@ -102,7 +105,7 @@ body.shorts #sbar .btn{background:rgba(20,20,20,.7);color:#fff;border-color:#444
  .logo b+span{display:none}
  .top{gap:6px;padding:8px}
  .pname{flex:1}
- .saved{display:none}
+ .saved{font-size:11px}
  #toast{bottom:90px}
 }
 
@@ -128,6 +131,7 @@ input[type=text],input[type=number],select,textarea,input:not([type]){font-size:
  .emojis{grid-template-columns:repeat(auto-fill,minmax(44px,1fr))}
 }
 #pv{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+@media (max-width:700px){.mobnav{padding-bottom:max(8px,env(safe-area-inset-bottom,0px))}.mobnav .btn{padding:10px 6px}}
 </style>
 </head>
 <body>
@@ -137,7 +141,7 @@ input[type=text],input[type=number],select,textarea,input:not([type]){font-size:
  <header class="top">
   <div class="logo"><span class="lg">Z</span><b>ZapMock</b><span>Studio</span></div>
   <input id="pname" class="pname" data-s="proj" data-k="name" aria-label="Nome do projeto" placeholder="Nome do projeto">
-  <span id="saved" class="saved">Salvo</span>
+  <span id="saved" class="saved">Salvo</span><span id="cloud" class="saved cloud" data-i="📱">📱 Só neste aparelho</span>
   <div class="grow"></div>
   <button class="btn" data-a="projects">📁 Projetos</button>
   <button class="btn" data-a="shorts">📱 Shorts</button>
@@ -160,7 +164,7 @@ input[type=text],input[type=number],select,textarea,input:not([type]){font-size:
    </div>
   </section>
  </main>
- <nav class="mobnav"><button class="btn on" data-a="view" data-v="edit">✏️ Editar</button><button class="btn" data-a="view" data-v="preview">📱 Prévia</button></nav>
+ <nav class="mobnav"><button class="btn" data-a="view" data-v="edit">✏️ Editar</button><button class="btn on" data-a="view" data-v="preview">📱 Prévia</button><button class="btn pri" data-a="newMsg">➕ Mensagem</button></nav>
 </div>
 <div id="sbar"><button class="btn" data-a="hideCtl">👁 Controles</button><button class="btn" data-a="exitShorts">✕ Sair</button></div>
 <div id="modal"></div>
@@ -209,7 +213,7 @@ function mkChar(o){return Object.assign({id:uid(),name:'Personagem',color:COLORS
 function mkMsg(o){return Object.assign({id:uid(),type:'text',sender:null,out:false,text:'',time:'21:30',status:'read',img:null,scale:100,dur:12,emoji:'⚽',gap:null,typing:null,anim:null,adur:null},o)}
 function newProject(name){
  const me=mkChar({name:'Eu',color:'#18b57a',me:true}), f=mkChar({name:'Amigo',color:'#e5533d'});
- const p={id:uid(),name:name||'Nova conversa',updatedAt:Date.now(),chars:[me,f],
+ const p={id:uid(),name:name||'Nova conversa',touched:false,updatedAt:Date.now(),chars:[me,f],
   chat:{name:'Amigo',avatar:null,group:false,statusMode:'online',status:''},
   look:{chatDark:false,theme:'#0b7a6b',wp:'#efe7dd',wpImage:null,showStatus:true,showCall:true,clock:'21:30',battery:80,frame:true,bg:'#0f1115',bg2:'#1b2a3a'},
   anim:{gap:1.6,typing:1.2,anim:'slide',dur:0.35,tail:2.5,speed:1},messages:[]};
@@ -223,7 +227,7 @@ function newProject(name){
 
 /* ============ estado ============ */
 let P=null,LIB=[];
-const ui={view:{off:0,min:0,max:0},tab:'msgs',draft:null,t:null,playing:false,shorts:false,hideCtl:false,dragId:null,emoji:false,cancelExp:false};
+const ui={dirty:false,view:{off:0,min:0,max:0,hits:[],sel:null,area:[0,0]},tab:'msgs',draft:null,t:null,playing:false,shorts:false,hideCtl:false,dragId:null,emoji:false,cancelExp:false};
 function charOf(p,id){return p.chars.find(c=>c.id===id)||null}
 function avHtml(c){if(!c)return'<i class="dot pic" style="background-color:#888">?</i>';return`<i class="dot pic" style="background-color:${esc(c.color)};${c.avatar?`background-image:url(${c.avatar})`:''}">${c.avatar?'':esc((c.name||'?').trim().charAt(0).toUpperCase())}</i>`}
 function newDraft(){const c=P.chars.find(c=>!c.me)||P.chars[0];return{type:'text',sender:c?c.id:null,out:false,text:'',time:nextTime(),status:'read',img:null,scale:100,dur:12,emoji:'⚽',edit:null}}
@@ -386,11 +390,15 @@ function drawScreen(ctx,sw,sh,p,t,view){
  const base=sum<=avail?hdrH+2:bottom-sum,offMin=Math.min(0,(hdrH+30-sum)-base),offMax=Math.max(0,(bottom-30)-base);
  if(view){view.min=offMin;view.max=offMax}
  let y=base+clamp(view?view.off:0,offMin,offMax);
- for(const{it,o,e,space}of ents){const top=y+o.mt*e;y+=space;if(y<hdrH-12)continue;if(top>sh)break;ctx.save();
+ const T=(view&&view.hits&&ctx.getTransform)?ctx.getTransform():null;if(T){view.hits.length=0;view.area=[T.d*hdrH+T.f,T.d*(sh-ftH)+T.f]}
+ for(const{it,o,e,space}of ents){const top=y+o.mt*e;y+=space;if(y<hdrH-12)continue;if(top>sh)break;
+  if(T)view.hits.push({id:it.m.id,X:T.a*(o.x-6)+T.e,Y:T.d*top+T.f,W:T.a*(o.w+12),H:T.d*o.h});ctx.save();
   if(it.an!=='none')ctx.globalAlpha=clamp(it.a*1.5,0,1);
   if(it.an==='slide')ctx.translate(0,(1-e)*18);
   else if(it.an==='pop'){const s=.78+.22*ease(it.a),ax=o.out?o.x+o.w:o.x,ay=top+o.h;ctx.translate(ax,ay);ctx.scale(s,s);ctx.translate(-ax,-ay)}
-  o.draw(ctx,top);ctx.restore()}
+  o.draw(ctx,top);
+  if(T&&view.sel===it.m.id){ctx.strokeStyle='#18b57a';ctx.lineWidth=2;ctx.setLineDash([5,3]);rr(ctx,o.x-5,top-3,o.w+10,o.h+6,12);ctx.stroke();ctx.setLineDash([])}
+  ctx.restore()}
  if(ty)drawTyping(ctx,y+9*tyE+(1-tyE)*10,t,C);
  ctx.restore();
  drawHeader(ctx,sw,p,C,headerStatus(p,ty));drawFooter(ctx,sw,sh,p,C)}
@@ -414,12 +422,19 @@ function fitCanvas(){const wrap=$('#cwrap'),cv=$('#pv');if(!P)return;const aw=wr
  cv.style.width=w+'px';cv.style.height=h+'px';const dpr=Math.min(window.devicePixelRatio||1,2.5);cv.width=Math.round(w*dpr);cv.height=Math.round(w*dpr/aspect);drawPreview()}
 
 /* rolar a conversa arrastando a tela */
+function hitAt(cx,cy){const cv=$('#pv'),r=cv.getBoundingClientRect(),k=cv.width/r.width,X=(cx-r.left)*k,Y=(cy-r.top)*k,a=ui.view.area;if(Y<a[0]||Y>a[1])return null;const hs=ui.view.hits;for(let i=hs.length-1;i>=0;i--){const h=hs[i];if(X>=h.X&&X<=h.X+h.W&&Y>=h.Y&&Y<=h.Y+h.H)return h.id}return null}
+function setView(v){document.body.dataset.view=v;document.querySelectorAll('.mobnav .btn[data-v]').forEach(x=>x.classList.toggle('on',x.dataset.v===v));if(v==='preview')setTimeout(fitCanvas,30)}
+const isPhone=()=>matchMedia('(max-width:700px)').matches;
+function pickMsg(id){if(ui.tab!=='msgs')setTab('msgs');ACTIONS.editMsg({dataset:{id}});if(isPhone())setView('edit')}
 (function(){const cv=$('#pv');let st=null;
  const ppl=()=>{const r=cv.getBoundingClientRect().width;return(!ui.shorts&&P.look.frame)?r/376:r/360};
- cv.addEventListener('pointerdown',e=>{if(ui.playing)pause();st={y:e.clientY,off:ui.view.off,pid:e.pointerId};try{cv.setPointerCapture(e.pointerId)}catch(x){}cv.style.cursor='grabbing'});
- cv.addEventListener('pointermove',e=>{if(!st||e.pointerId!==st.pid)return;ui.view.off=clamp(st.off+(e.clientY-st.y)/ppl(),ui.view.min,ui.view.max);drawPreview()});
- const end=e=>{if(st&&e.pointerId===st.pid){st=null;cv.style.cursor='grab'}};
- cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
+ cv.addEventListener('pointerdown',e=>{if(ui.playing)pause();st={x:e.clientX,y:e.clientY,off:ui.view.off,pid:e.pointerId,moved:false};try{cv.setPointerCapture(e.pointerId)}catch(x){}cv.style.cursor='grabbing'});
+ cv.addEventListener('pointermove',e=>{if(!st){if(e.pointerType==='mouse'&&!ui.shorts)cv.style.cursor=hitAt(e.clientX,e.clientY)?'pointer':'grab';return}if(e.pointerId!==st.pid)return;
+  if(Math.abs(e.clientY-st.y)>6||Math.abs(e.clientX-st.x)>6)st.moved=true;
+  if(st.moved){ui.view.off=clamp(st.off+(e.clientY-st.y)/ppl(),ui.view.min,ui.view.max);drawPreview()}});
+ cv.addEventListener('pointerup',e=>{if(!st||e.pointerId!==st.pid)return;const tap=!st.moved;st=null;cv.style.cursor='grab';
+  if(tap&&!ui.shorts){const id=hitAt(e.clientX,e.clientY);if(id)pickMsg(id);else if(ui.view.sel){ui.view.sel=null;drawPreview()}}});
+ cv.addEventListener('pointercancel',e=>{if(st&&e.pointerId===st.pid){st=null;cv.style.cursor='grab'}});
  cv.addEventListener('wheel',e=>{e.preventDefault();ui.view.off=clamp(ui.view.off-e.deltaY/ppl(),ui.view.min,ui.view.max);drawPreview()},{passive:false});
 })();
 
@@ -433,10 +448,76 @@ function seekNext(){ui.view.off=0;const tl=timeline(P);const t=ui.t==null?tl.tot
 function seekPrev(){ui.view.off=0;const tl=timeline(P);const t=ui.t==null?tl.total:ui.t;const l=tl.items.filter(i=>i.enter+i.ad<t-.01);ui.t=l.length>1?(l[l.length-2].enter+l[l.length-2].ad):0;if(!l.length)ui.t=0;ui.playing=false;drawPreview();updatePlayer()}
 
 /* ============ salvar ============ */
-let saveT=0;
-function markDirty(){$('#saved').textContent='Salvando…';clearTimeout(saveT);saveT=setTimeout(saveNow,700)}
-async function saveNow(){clearTimeout(saveT);if(!P)return;P.updatedAt=Date.now();try{await DB.put('projects',P);await DB.put('meta',P.id,'last');$('#saved').textContent='Salvo ✓'}catch(e){$('#saved').textContent='Erro ao salvar';console.error(e)}}
-window.addEventListener('beforeunload',()=>{if(P&&DB.ok)saveNow()});
+let saveT=0,saving=Promise.resolve();
+const LSP='zm-proj-';
+const Store={
+ lsAll(){const out=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(LSP)){try{out.push(JSON.parse(localStorage.getItem(k)))}catch(e){}}}}catch(e){}return out},
+ async list(){let l=[];try{l=await DB.all('projects')}catch(e){}const ids=new Set(l.map(p=>p.id));for(const p of Store.lsAll())if(p&&p.id&&!ids.has(p.id))l.push(p);return l},
+ async get(id){let p=null;try{p=await DB.get('projects',id)}catch(e){}if(p)return p;try{const r=localStorage.getItem(LSP+id);return r?JSON.parse(r):null}catch(e){return null}},
+ async put(p,quiet){let err=null;
+  if(DB.ok){try{await DB.put('projects',p);if(!quiet)await DB.put('meta',p.id,'last');try{localStorage.removeItem(LSP+p.id)}catch(e){}if(!quiet)try{localStorage.setItem('zm-last',p.id)}catch(e){}return'db'}catch(e){err=e}}
+  try{localStorage.setItem(LSP+p.id,JSON.stringify(p));if(!quiet)localStorage.setItem('zm-last',p.id);return'ls'}catch(e){throw err||e}},
+ async del(id){try{await DB.del('projects',id)}catch(e){}try{localStorage.removeItem(LSP+id)}catch(e){}},
+ async last(){let id=null;try{id=await DB.get('meta','last')}catch(e){}if(!id)try{id=localStorage.getItem('zm-last')}catch(e){}return id}};
+function setSaved(kind){const el=$('#saved');el.className='saved '+kind;el.textContent=kind==='ok'?'Salvo ✓':kind==='ls'?'Salvo (modo reduzido) ✓':kind==='busy'?'Salvando…':'⚠ Não salvou';
+ el.title=kind==='fail'?'O navegador bloqueou o armazenamento ou ele está cheio. Use Projetos > Exportar projeto para não perder o roteiro.':''}
+function markDirty(){ui.dirty=true;if(P)P.touched=true;setSaved('busy');clearTimeout(saveT);saveT=setTimeout(saveNow,500)}
+function saveNow(keep){clearTimeout(saveT);if(!P)return saving;const snap=P,was=ui.dirty;ui.dirty=false;if(!keep&&was)snap.updatedAt=Date.now();
+ saving=saving.then(async()=>{try{const r=await Store.put(snap);if(snap===P)setSaved(r==='db'?'ok':'ls');if(!keep&&was)Sync.queue(snap);return true}catch(e){console.error(e);if(snap===P)setSaved('fail');toast('Não foi possível salvar. Exporte o projeto para guardar uma cópia.');return false}});return saving}
+/* SYNC START */
+const CH=180000;
+function setCloud(k){const el=$('#cloud');if(!el)return;const m={off:['📱 Só neste aparelho','Abra o link do Claude com a sua conta para sincronizar os roteiros entre aparelhos.','📱'],busy:['☁ Sincronizando…','','☁'],ok:['☁ Sincronizado','Seus roteiros estão na sua conta.','☁✓'],fail:['☁ ⚠ Sem sincronia','Não consegui falar com a nuvem. Seus roteiros continuam salvos neste aparelho.','⚠']}[k];el.textContent=m[0];el.title=m[1];el.dataset.i=m[2];el.className='saved cloud '+k}
+const Sync={on:false,col:null,imgs:null,known:new Map(),pushed:new Set(),q:Promise.resolve(),timers:new Map(),pulled:[],firstDone:false,
+ async init(){try{
+  if(!(window.claude&&window.claude.use))return setCloud('off');
+  const db=await window.claude.use('db'),user=await window.claude.use('user');
+  if(!db||!user)return setCloud('off');
+  const uid=await user.id();if(!uid)return setCloud('off');
+  Sync.col=db.collection('data/users/'+uid);Sync.imgs=db.doc('data/users/'+uid+'/imgs').collection('chunks');Sync.on=true;setCloud('busy');
+  Sync.col.onSnapshot(s=>Sync.onSnap(s),()=>{Sync.on=false;setCloud('fail')});
+ }catch(e){console.error(e);setCloud('off')}},
+ onSnap(snap){
+  for(const ch of snap.docChanges()){const d=ch.doc;if(!d.id.startsWith('p_'))continue;const rid=d.id.slice(2);
+   if(ch.type==='removed'){if(Sync.firstDone)Sync.q=Sync.q.then(()=>Sync.dropLocal(rid)).catch(console.error);continue}
+   if(d.metadata.hasPendingWrites)continue;const data=d.data();if(!data||!data.json)continue;
+   if((data.updatedAt||0)<=(Sync.known.get(rid)||0))continue;
+   Sync.q=Sync.q.then(()=>Sync.pull(rid,data)).catch(e=>{console.error(e);setCloud('fail')})}
+  Sync.q=Sync.q.then(async()=>{if(!Sync.firstDone){Sync.firstDone=true;await Sync.afterFirst()}setCloud('ok')}).catch(e=>{console.error(e);setCloud('fail')})},
+ async pull(rid,data){
+  const local=await Store.get(rid);
+  if(local&&(local.updatedAt||0)>=data.updatedAt){Sync.known.set(rid,data.updatedAt);return}
+  if(P&&P.id===rid&&(ui.dirty||Sync.timers.has(rid)))return;
+  setCloud('busy');
+  const proj=JSON.parse(await Sync.fill(data.json));proj.id=rid;proj.updatedAt=data.updatedAt;
+  Sync.known.set(rid,data.updatedAt);Sync.pulled.push({id:rid,updatedAt:data.updatedAt});
+  if(P&&P.id===rid){const draft=ui.draft;P=normalize(proj);ui.draft=draft;if(draft&&!charOf(P,draft.sender)&&P.chars[0])draft.sender=P.chars[0].id;
+   await preload(allSrcs());await Store.put(P,true);$('#pname').value=P.name;if(ui.tab==='msgs')renderList();else renderBody();updatePlayer();requestRender();toast('Atualizado com a versão de outro aparelho')}
+  else await Store.put(normalize(proj),true);
+  Sync.refreshModal()},
+ async fill(js){const re=/"zmimg:([^:"]+):(\d+)"/g,ids=new Map();let m;while((m=re.exec(js)))ids.set(m[1],+m[2]);
+  const vals=new Map();for(const[id,n]of ids){let s='';for(let k=0;k<n;k++){const sn=await Sync.imgs.doc(id+'_'+k).get();if(!sn.exists)throw new Error('imagem incompleta na nuvem');s+=sn.data().d}vals.set(id,s);Sync.pushed.add(id)}
+  return js.replace(/"zmimg:([^:"]+):(\d+)"/g,(x,id)=>JSON.stringify(vals.get(id)))},
+ async push(p){const imgs=new Map();
+  const out=JSON.stringify(p).replace(/"(data:[^"]*)"/g,(x,u)=>{const id='h'+hash(u).toString(36)+'x'+u.length.toString(36);imgs.set(id,u);return'"zmimg:'+id+':'+Math.ceil(u.length/CH)+'"'});
+  const doc={name:p.name,updatedAt:p.updatedAt,json:out};
+  if(JSON.stringify(doc).length>240000)throw new Error('roteiro grande demais para sincronizar');
+  for(const[id,u]of imgs){if(Sync.pushed.has(id))continue;const n=Math.ceil(u.length/CH);const last=await Sync.imgs.doc(id+'_'+(n-1)).get();
+   if(!last.exists){for(let k=0;k<n;k++)await Sync.imgs.doc(id+'_'+k).set({d:u.slice(k*CH,(k+1)*CH)})}
+   Sync.pushed.add(id)}
+  Sync.known.set(p.id,p.updatedAt);await Sync.col.doc('p_'+p.id).set(doc)},
+ queue(p,delay){if(!Sync.on||!p||p.touched===false)return;clearTimeout(Sync.timers.get(p.id));
+  Sync.timers.set(p.id,setTimeout(()=>{Sync.timers.delete(p.id);Sync.q=Sync.q.then(async()=>{setCloud('busy');try{await Sync.push(p);setCloud('ok')}catch(e){console.error(e);setCloud('fail');toast('Não consegui sincronizar: '+(e.message||'erro'))}})},delay==null?1500:delay))},
+ remove(id){if(!Sync.on)return;clearTimeout(Sync.timers.get(id));Sync.timers.delete(id);Sync.known.delete(id);Sync.q=Sync.q.then(()=>Sync.col.doc('p_'+id).delete()).catch(console.error)},
+ async dropLocal(rid){if(P&&P.id===rid){toast('Este roteiro foi excluído em outro aparelho. Ele continua aqui até você sair dele.');return}
+  const l=await Store.get(rid);if(l){await Store.del(rid);Sync.known.delete(rid);Sync.refreshModal()}},
+ async afterFirst(){
+  const best=Sync.pulled.slice().sort((a,b)=>b.updatedAt-a.updatedAt)[0];
+  if(best&&P&&P.touched===false){const old=P.id,p=await Store.get(best.id);if(p){await openProject(p);await Store.del(old);toast('Roteiro de outro aparelho aberto')}}
+  for(const p of await Store.list()){if(p.touched===false)continue;if((p.updatedAt||0)>(Sync.known.get(p.id)||0))Sync.queue(p,50)}},
+ refreshModal(){const h=document.querySelector('#modal.open .mbox h2');if(h&&h.textContent==='Projetos')openProjects()}};
+/* SYNC END */
+window.addEventListener('beforeunload',()=>{if(P)saveNow()});
+window.addEventListener('pagehide',()=>{if(P)saveNow()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)saveNow()});
 
 /* ============ imagens: seleção e recorte ============ */
@@ -507,7 +588,7 @@ function renderComposer(){const d=ui.draft;if(!d)return;
  ${showEmoji?`<div class="emojis">${EMOJIS.map(e=>`<button data-a="emoji" data-v="${e}">${e}</button>`).join('')}</div>`:''}
  ${d.type!=='date'?`<div class="row"><div class="f"><label class="l">Horário</label><input type="text" data-s="draft" data-k="time" value="${esc(d.time)}" placeholder="21:30"></div>
   <div class="f"><label class="l">Status (tiques)</label><select data-s="draft" data-k="status">${[['read','✓✓ Lida (azul)'],['delivered','✓✓ Entregue'],['sent','✓ Enviada'],['none','Sem tique']].map(([v,l])=>`<option value="${v}" ${d.status===v?'selected':''}>${l}</option>`).join('')}</select></div></div>`:''}
- <div class="row" style="margin-top:12px">${d.type==='text'||d.type==='image'||d.type==='video'?`<button class="btn ico" data-a="toggleEmoji" title="Emojis">😀</button>`:''}<button class="btn pri big f" data-a="addMsg" style="flex:1">${d.edit?'💾 Salvar alterações':'➕ Adicionar mensagem'}</button>${d.edit?'<button class="btn" data-a="cancelEdit">Cancelar</button>':''}</div></div>`}
+ <div class="row" style="margin-top:12px">${d.type==='text'||d.type==='image'||d.type==='video'?`<button class="btn ico" data-a="toggleEmoji" title="Emojis">😀</button>`:''}<button class="btn pri big f" data-a="addMsg" style="flex:1">${d.edit?'💾 Salvar alterações':'➕ Adicionar mensagem'}</button>${d.edit?`<button class="btn" data-a="dupMsg" data-id="${d.edit}" title="Duplicar">⧉</button><button class="btn danger" data-a="delMsg" data-id="${d.edit}" title="Excluir">🗑</button><button class="btn" data-a="cancelEdit">Cancelar</button>`:''}</div></div>`}
 function sumOf(m){const ch=charOf(P,m.sender);const n=ch?ch.name:'';switch(m.type){case'date':return['📅 '+(m.text||'(data)'),'Separador de data'];case'image':return['🖼️ Foto'+(m.text?' — '+m.text:''),n];case'video':return['🎬 Vídeo '+fmtDur(m.dur),n];case'audio':return['🎤 Áudio '+fmtDur(m.dur),n];case'sticker':return['😀 Figurinha '+(m.img?'(imagem)':m.emoji),n];default:return[m.text||'(vazio)',n]}}
 function renderList(){const el=$('#mlist');if(!el)return;$('#mcount').textContent=P.messages.length;
  if(!P.messages.length){el.innerHTML='<p class="muted">Nenhuma mensagem ainda. Adicione a primeira acima.</p>';return}
@@ -597,7 +678,8 @@ function afterMsgChange(){renderList();requestRender();markDirty();updatePlayer(
 async function setImage(target,key,o){const url=await pickImage(o);if(url){target[key]=url;await preload([url]);return true}return false}
 const ACTIONS={
  tab:b=>setTab(b.dataset.v),
- view:b=>{document.body.dataset.view=b.dataset.v;document.querySelectorAll('.mobnav .btn').forEach(x=>x.classList.toggle('on',x===b));if(b.dataset.v==='preview')setTimeout(fitCanvas,30)},
+ view:b=>setView(b.dataset.v),
+ newMsg:()=>{ui.draft=newDraft();ui.view.sel=null;ui.emoji=false;if(ui.tab!=='msgs')setTab('msgs');else renderComposer();requestRender();setView('edit');setTimeout(()=>{const ta=$('#dText');if(ta)ta.focus()},60)},
  toggleTheme:()=>{const h=document.documentElement;h.dataset.theme=h.dataset.theme==='dark'?'light':'dark';try{localStorage.setItem('zm-theme',h.dataset.theme)}catch(e){}},
  pickSender:b=>{ui.draft.sender=b.dataset.id;const c=charOf(P,b.dataset.id);ui.draft.out=!!(c&&c.me);renderComposer()},
  side:b=>{ui.draft.out=b.dataset.v==='1';renderComposer()},
@@ -609,11 +691,11 @@ const ACTIONS={
  draftImg:async()=>{const d=ui.draft;const ok=await setImage(d,'img',d.type==='sticker'?{max:512,keepPng:true}:{crop:true,max:1600});if(ok)renderComposer()},
  draftCrop:async()=>{const d=ui.draft;if(!d.img)return;const im=await loadIm(d.img);const url=await openCrop(im,{max:1600});if(url){d.img=url;await preload([url]);renderComposer()}},
  draftImgRm:()=>{ui.draft.img=null;renderComposer()},
- addMsg:async()=>{await preload([ui.draft.img]);if(!commitDraft())return;ui.view.off=0;renderComposer();afterMsgChange();if(ui.t!=null&&!ui.playing){ui.t=null;updatePlayer()}const l=$('#mlist');if(l)l.parentElement.scrollIntoView({block:'nearest'});const ta=$('#dText');if(ta)ta.focus()},
- cancelEdit:()=>{ui.draft=newDraft();renderComposer()},
- editMsg:b=>{const m=P.messages.find(m=>m.id===b.dataset.id);if(!m)return;ui.draft={type:m.type,sender:m.sender||(P.chars[0]&&P.chars[0].id),out:m.out,text:m.text||'',time:m.time||'',status:m.status||'read',img:m.img,scale:m.scale||100,dur:m.dur||12,emoji:m.emoji||'⚽',edit:m.id};ui.emoji=false;renderComposer();$('#composer').scrollIntoView({behavior:'smooth',block:'start'})},
+ addMsg:async()=>{await preload([ui.draft.img]);const wasEdit=!!ui.draft.edit;if(!commitDraft())return;ui.view.sel=null;if(!wasEdit)ui.view.off=0;if(wasEdit&&isPhone())setView('preview');renderComposer();afterMsgChange();if(ui.t!=null&&!ui.playing){ui.t=null;updatePlayer()}const l=$('#mlist');if(l)l.parentElement.scrollIntoView({block:'nearest'});const ta=$('#dText');if(ta)ta.focus()},
+ cancelEdit:()=>{ui.draft=newDraft();ui.view.sel=null;renderComposer();requestRender();if(isPhone())setView('preview')},
+ editMsg:b=>{const m=P.messages.find(m=>m.id===b.dataset.id);if(!m)return;ui.draft={type:m.type,sender:m.sender||(P.chars[0]&&P.chars[0].id),out:m.out,text:m.text||'',time:m.time||'',status:m.status||'read',img:m.img,scale:m.scale||100,dur:m.dur||12,emoji:m.emoji||'⚽',edit:m.id};ui.emoji=false;ui.view.sel=m.id;requestRender();renderComposer();$('#composer').scrollIntoView({behavior:'smooth',block:'start'})},
  dupMsg:b=>{const i=P.messages.findIndex(m=>m.id===b.dataset.id);if(i<0)return;P.messages.splice(i+1,0,Object.assign({},P.messages[i],{id:uid()}));afterMsgChange()},
- delMsg:b=>{P.messages=P.messages.filter(m=>m.id!==b.dataset.id);if(ui.draft.edit===b.dataset.id)ui.draft=newDraft(),renderComposer();afterMsgChange()},
+ delMsg:b=>{P.messages=P.messages.filter(m=>m.id!==b.dataset.id);if(ui.draft.edit===b.dataset.id){ui.draft=newDraft();ui.view.sel=null;renderComposer();if(isPhone())setView('preview')}afterMsgChange()},
  upMsg:b=>{moveMsg(b.dataset.id,-1);afterMsgChange()},downMsg:b=>{moveMsg(b.dataset.id,1);afterMsgChange()},
  addChar:b=>{const v=b.dataset.v;const c=mkChar({name:v||'Personagem '+(P.chars.length+1)});P.chars.push(c);ui.draft.sender=ui.draft.sender||c.id;renderBody();markDirty()},
  charPhoto:async b=>{const c=charOf(P,b.dataset.id);if(c&&await setImage(c,'avatar',{crop:true,aspect:1,max:400})){renderBody();requestRender();markDirty()}},
@@ -636,20 +718,21 @@ const ACTIONS={
  restart:()=>{ui.t=0;play()},
  showAll:()=>{ui.view.off=0;ui.playing=false;ui.t=null;drawPreview();updatePlayer()},
  shorts:()=>{ui.shorts=true;document.body.classList.add('shorts');document.body.dataset.view='preview';setTimeout(fitCanvas,30)},
- exitShorts:()=>{ui.shorts=false;document.body.classList.remove('shorts','hidectl');document.body.dataset.view='edit';document.querySelectorAll('.mobnav .btn').forEach((x,i)=>x.classList.toggle('on',i===0));setTimeout(fitCanvas,30)},
+ exitShorts:()=>{ui.shorts=false;document.body.classList.remove('shorts','hidectl');setView(isPhone()?'preview':'edit');setTimeout(fitCanvas,30)},
  scrollReset:()=>{ui.view.off=0;drawPreview()},
  hideCtl:()=>document.body.classList.toggle('hidectl'),
  closeModal:()=>{$('#modal').classList.remove('open');$('#modal').innerHTML=''},
  projects:()=>openProjects(),newProj:async()=>{await saveNow();await openProject(newProject());ACTIONS.closeModal();toast('Novo projeto criado')},
- openProj:async b=>{await saveNow();const p=await DB.get('projects',b.dataset.id);if(p){await openProject(p);ACTIONS.closeModal()}},
- dupProj:async b=>{const p=await DB.get('projects',b.dataset.id);if(!p)return;const c=JSON.parse(JSON.stringify(p));c.id=uid();c.name=p.name+' (cópia)';c.updatedAt=Date.now();await DB.put('projects',c);openProjects()},
- delProj:async b=>{if(!await askConfirm('Excluir este projeto definitivamente?')){openProjects();return}await DB.del('projects',b.dataset.id);if(P.id===b.dataset.id){const l=await DB.all('projects');await openProject(l[0]||newProject())}openProjects()},
- importProj:async()=>{const f=await pickFile('.json,application/json');if(!f)return;try{const d=JSON.parse(await f.text());const p=d.project||d;if(!Array.isArray(p.messages)||!Array.isArray(p.chars))throw 0;p.id=uid();p.updatedAt=Date.now();p.name=p.name||'Importado';await saveNow();await openProject(normalize(p));ACTIONS.closeModal();toast('Projeto importado')}catch(e){toast('Arquivo de projeto inválido')}},
+ openProj:async b=>{await saveNow();const p=await Store.get(b.dataset.id);if(p){await openProject(p);ACTIONS.closeModal()}else toast('Não consegui abrir esse projeto')},
+ dupProj:async b=>{const p=await Store.get(b.dataset.id);if(!p)return;const c=JSON.parse(JSON.stringify(p));c.id=uid();c.name=p.name+' (cópia)';c.updatedAt=Date.now();c.touched=true;try{await Store.put(c,true);Sync.queue(c,50)}catch(e){toast('Não foi possível duplicar: armazenamento cheio')}openProjects()},
+ delProj:async b=>{if(!await askConfirm('Excluir este projeto definitivamente?')){openProjects();return}await Store.del(b.dataset.id);Sync.remove(b.dataset.id);if(P.id===b.dataset.id){const l=await Store.list();await openProject(l[0]||newProject())}openProjects()},
+ importProj:async()=>{const f=await pickFile('.json,application/json');if(!f)return;try{const d=JSON.parse(await f.text());const p=d.project||d;if(!Array.isArray(p.messages)||!Array.isArray(p.chars))throw 0;p.id=uid();p.updatedAt=Date.now();p.touched=true;p.name=p.name||'Importado';await saveNow();await openProject(normalize(p));Sync.queue(P,50);ACTIONS.closeModal();toast('Projeto importado')}catch(e){toast('Arquivo de projeto inválido')}},
  exportProj:()=>{download(new Blob([JSON.stringify({zapmock:1,project:P})],{type:'application/json'}),slug(P.name)+'.zapmock.json')},
  expPNGscreen:async()=>{await preload(allSrcs());const c=document.createElement('canvas');c.width=1080;c.height=1920;drawComposition(c.getContext('2d'),1080,1920,P,ui.t,'shorts',{off:ui.view.off,min:0,max:0});dlCanvas(c,'-1080x1920.png')},
  expPNGhi:async()=>{await preload(allSrcs());const k=4,w=360*k,h=740*k;const c=document.createElement('canvas');c.width=w;c.height=h;drawComposition(c.getContext('2d'),w,h,P,ui.t,'screen',{off:ui.view.off,min:0,max:0});dlCanvas(c,'-alta-resolucao.png')},
  expPNGfull:async()=>{await preload(allSrcs());const k=3,sh=tallHeight(P),c=document.createElement('canvas');c.width=360*k;c.height=sh*k;const x=c.getContext('2d');x.scale(k,k);drawScreen(x,360,sh,P,null);dlCanvas(c,'-conversa-inteira.png')},
  expZip:()=>exportZip(),expVideo:()=>exportVideo(),
+ syncNow:async()=>{if(!Sync.on)return toast('Para sincronizar, abra o link do Claude com a sua conta.');for(const p of await Store.list())if(p.touched!==false)Sync.queue(p,50);toast('Sincronizando seus roteiros…')},
  cancelExport:()=>{ui.cancelExp=true}
 };
 function dlCanvas(c,suffix){c.toBlob(b=>{if(!b)return toast('Falha ao gerar a imagem');download(b,slug(P.name)+suffix)},'image/png')}
@@ -675,9 +758,10 @@ document.addEventListener('pointerup',e=>endDrag(e,false));document.addEventList
 
 /* ============ projetos ============ */
 function normalize(p){const d=newProject();p.chat=Object.assign(d.chat,p.chat||{});p.look=Object.assign(d.look,p.look||{});p.anim=Object.assign(d.anim,p.anim||{});p.messages=(p.messages||[]).map(m=>mkMsg(m));p.chars=(p.chars||[]).map(c=>mkChar(c));if(!p.chars.length)p.chars=d.chars;return p}
-async function openProject(p){ui.playing=false;ui.t=null;P=normalize(p);ui.draft=newDraft();ui.emoji=false;$('#pname').value=P.name;await preload(allSrcs());await DB.put('projects',P).catch(()=>{});await DB.put('meta',P.id,'last').catch(()=>{});$('#saved').textContent='Salvo ✓';renderTabs();renderBody();updatePlayer();fitCanvas()}
-async function openProjects(){const list=(await DB.all('projects')).sort((a,b)=>b.updatedAt-a.updatedAt);
+async function openProject(p){ui.playing=false;ui.t=null;P=normalize(p);ui.draft=newDraft();ui.emoji=false;$('#pname').value=P.name;await preload(allSrcs());await saveNow(true);renderTabs();renderBody();updatePlayer();fitCanvas()}
+async function openProjects(){const list=(await Store.list()).sort((a,b)=>b.updatedAt-a.updatedAt);
  $('#modal').innerHTML=`<div class="mbox"><h2>Projetos</h2><div class="row" style="margin-bottom:12px"><button class="btn pri f" data-a="newProj">➕ Novo projeto</button><button class="btn f" data-a="importProj">📥 Importar</button></div>
+ <div class="row" style="margin-bottom:12px"><button class="btn f" data-a="syncNow">☁ Sincronizar agora</button></div>
  ${list.map(p=>`<div class="mrow"><div class="sum"><b>${esc(p.name)}</b>${p.id===P.id?' <small style="display:inline">· aberto</small>':''}<small>${new Date(p.updatedAt).toLocaleString('pt-BR')} · ${p.messages.length} mensagens</small></div><button class="btn sm pri" data-a="openProj" data-id="${p.id}">Abrir</button><button class="btn sm" data-a="dupProj" data-id="${p.id}">Duplicar</button><button class="btn sm danger" data-a="delProj" data-id="${p.id}">🗑</button></div>`).join('')||'<p class="muted">Nenhum projeto salvo.</p>'}
  <button class="btn big" style="margin-top:10px" data-a="closeModal">Fechar</button></div>`;$('#modal').classList.add('open')}
 
@@ -725,10 +809,12 @@ async function exportVideo(){
 async function init(){
  document.body.dataset.view='edit';
  try{const th=localStorage.getItem('zm-theme');if(th)document.documentElement.dataset.theme=th;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark'}catch(e){}
- try{await DB.open()}catch(e){toast('Armazenamento local indisponível: o projeto não será salvo neste modo')}
+ try{await DB.open()}catch(e){toast('O navegador bloqueou o armazenamento principal. Usando modo reduzido (sem imagens grandes).')}
  LIB=await DB.all('library').catch(()=>[]);
- let p=null;try{const last=await DB.get('meta','last');if(last)p=await DB.get('projects',last);if(!p){const all=await DB.all('projects');p=all.sort((a,b)=>b.updatedAt-a.updatedAt)[0]}}catch(e){}
+ let p=null;try{const last=await Store.last();if(last)p=await Store.get(last);if(!p){const all=await Store.list();p=all.sort((a,b)=>b.updatedAt-a.updatedAt)[0]}}catch(e){}
  await openProject(p||newProject());
+ if(isPhone()){setView('preview');toast('Toque numa mensagem para editar')}
+ Sync.init();
  new ResizeObserver(()=>fitCanvas()).observe($('#cwrap'));window.addEventListener('resize',fitCanvas);window.addEventListener('orientationchange',()=>setTimeout(fitCanvas,300))}
 init();
 </script>
