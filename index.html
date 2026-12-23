@@ -169,6 +169,7 @@ body.phone.shorts .mobnav{display:none}
  body.phone .player .btn{min-height:36px;padding:2px 10px}
  body.phone #cwrap{padding:2px}
 }
+#player>*:not([data-a=scrollReset]){display:none!important}
 </style>
 </head>
 <body>
@@ -254,6 +255,7 @@ function newProject(name){
   chat:{name:'Amigo',avatar:null,group:false,statusMode:'online',status:''},
   look:{chatDark:false,theme:'#0b7a6b',wp:'#efe7dd',wpImage:null,showStatus:true,showCall:true,clock:'21:30',battery:80,frame:true,bg:'#0f1115',bg2:'#1b2a3a'},
   anim:{gap:1.6,typing:1.2,anim:'slide',dur:0.35,tail:2.5,speed:1},messages:[]};
+ if(KITLOOK)Object.assign(p.look,KITLOOK);
  p.messages=[
   mkMsg({type:'date',text:'HOJE'}),
   mkMsg({sender:f.id,out:false,text:'Viu o jogo ontem? 😂⚽',time:'21:30'}),
@@ -263,7 +265,7 @@ function newProject(name){
  return p}
 
 /* ============ estado ============ */
-let P=null,LIB=[];
+let P=null,LIB=[],KITLOOK=null;
 const ui={noClick:0,dirty:false,view:{off:0,min:0,max:0,hits:[],sel:null,area:[0,0]},tab:'msgs',draft:null,t:null,playing:false,shorts:false,hideCtl:false,dragId:null,emoji:false,cancelExp:false};
 function charOf(p,id){return p.chars.find(c=>c.id===id)||null}
 function avHtml(c){if(!c)return'<i class="dot pic" style="background-color:#888">?</i>';return`<i class="dot pic" style="background-color:${esc(c.color)};${c.avatar?`background-image:url(${c.avatar})`:''}">${c.avatar?'':esc((c.name||'?').trim().charAt(0).toUpperCase())}</i>`}
@@ -598,14 +600,13 @@ function openCrop(im,o){return new Promise(resolve=>{
  draw()})}
 
 /* ============ UI: abas ============ */
-const TABS=[['msgs','💬 Mensagens'],['chars','👤 Personagens'],['chat','⚙️ Conversa'],['anim','🎞️ Animação'],['exp','⬇️ Exportar']];
+const TABS=[['msgs','💬 Mensagens'],['chars','👤 Personagens'],['chat','⚙️ Conversa'],['exp','📤 Exportar e compartilhar']];
 function renderTabs(){$('#tabs').innerHTML=TABS.map(([k,l])=>`<button class="tab ${ui.tab===k?'on':''}" data-a="tab" data-v="${k}">${l}</button>`).join('')}
 function setTab(k){ui.tab=k;renderTabs();renderBody()}
 function renderBody(){const b=$('#tabBody');
  if(ui.tab==='msgs'){b.innerHTML='<div id="composer"></div><div class="card"><h3>Roteiro (<span id="mcount"></span>)</h3><div id="mlist"></div></div>';renderComposer();renderList()}
  else if(ui.tab==='chars')b.innerHTML=tabChars();
  else if(ui.tab==='chat')b.innerHTML=tabChat();
- else if(ui.tab==='anim')b.innerHTML=tabAnim();
  else b.innerHTML=tabExp()}
 const TYPES=[['text','💬 Texto'],['image','🖼️ Foto'],['audio','🎤 Áudio'],['video','🎬 Vídeo'],['sticker','😀 Figurinha'],['date','📅 Data']];
 function bind(s,k,v,extra=''){return`data-s="${s}" data-k="${k}" ${extra}`}
@@ -676,8 +677,14 @@ function tabAnim(){const tl=timeline(P),A=P.anim;
  <div class="row"><div class="f"><label class="l">Animação</label><select data-s="anim" data-k="anim" data-rr="1">${Object.entries(ANIMS).map(([k,l])=>`<option value="${k}" ${A.anim===k?'selected':''}>${l}</option>`).join('')}</select></div><div class="f"><label class="l">Duração da animação (s)</label><input type="number" step="0.05" min="0" data-s="anim" data-k="dur" data-rr="1" value="${A.dur}"></div><div class="f"><label class="l">Tempo parado no final (s)</label><input type="number" step="0.5" min="0" data-s="anim" data-k="tail" data-rr="1" value="${A.tail}"></div></div>
  <button class="btn sm" style="margin-top:10px" data-a="applyDefaults">Aplicar padrões a todas as mensagens</button><p class="muted">Duração total: <b>${fmtDur(tl.total)}</b>. Campos em branco usam o padrão. Toque no texto de uma mensagem para ir até ela na prévia.</p></div>
  <div class="card"><h3>Linha do tempo</h3>${rows||'<p class="muted">Adicione mensagens primeiro.</p>'}</div>`}
+function kitCard(){const n=kitChars().length;
+ return`<div class="card"><h3>📤 Compartilhar personagens e tema</h3><p class="muted">Leva os ${n} personagens (com foto e cor) e o tema deste projeto para outro celular. No outro aparelho, abra esta mesma aba e use “Receber”.</p>
+ <div style="display:grid;gap:8px;grid-template-columns:minmax(0,1fr)"><button class="btn pri big" data-a="shareKit" style="width:100%;box-sizing:border-box">📤 Compartilhar (WhatsApp, AirDrop…)</button><button class="btn big" data-a="copyKit" style="width:100%;box-sizing:border-box">📋 Copiar código</button></div></div>
+ <div class="card"><h3>📥 Receber de outro celular</h3><p class="muted">Os personagens vão para a sua biblioteca e para este projeto, e o tema vira o padrão dos próximos projetos.</p>
+ <button class="btn big" data-a="importKit" style="width:100%;box-sizing:border-box">📥 Escolher arquivo recebido</button>
+ <label class="l" style="margin-top:10px">Ou cole o código</label><textarea id="kitCode" rows="3" placeholder="ZMKIT1:…"></textarea><button class="btn big" data-a="importKitCode" style="width:100%;box-sizing:border-box;margin-top:8px">Importar código</button></div>`}
 function tabExp(){const L=P.look;
- return`<div class="card"><h3>Modo Shorts (9:16)</h3><p class="muted">Tela cheia 9:16. Todas as exportações levam só a tela do celular, sem moldura e sem fundo.</p>
+ return kitCard()+`<div class="card"><h3>Modo Shorts (9:16)</h3><p class="muted">Tela cheia 9:16. Todas as exportações levam só a tela do celular, sem moldura e sem fundo.</p>
  <button class="btn pri big" data-a="shorts">📱 Abrir modo Shorts (tela limpa)</button>
  <div class="row" style="margin-top:10px"><label class="chip ${L.frame?'on':''}"><input type="checkbox" data-s="look" data-k="frame" data-rr="1" ${L.frame?'checked':''}> Moldura na prévia do editor</label><label class="chip ${L.showStatus?'on':''}"><input type="checkbox" data-s="look" data-k="showStatus" data-rr="1" ${L.showStatus?'checked':''}> Barra de status</label></div>
  </div>
@@ -699,6 +706,21 @@ function setBound(el,final){const s=el.dataset.s,k=el.dataset.k,id=el.dataset.id
  if(final&&el.dataset.rr&&(s==='anim'||s==='msg')){updatePlayer();requestRender()}
  else if(final&&el.dataset.rr){if(s==='look'&&k==='chatDark'){const d=pal(true).wp,l=pal(false).wp;if(v&&P.look.wp===l)P.look.wp=d;else if(!v&&P.look.wp===d)P.look.wp=l}
   if(s==='look'&&(k==='frame'||k==='showStatus'))fitCanvas();renderBody();updatePlayer();requestRender()}}
+
+
+/* ============ kit: personagens + tema ============ */
+const csig=c=>(c.name||'')+'|'+(c.color||'')+'|'+(c.avatar?hash(c.avatar):'');
+function kitChars(){const seen=new Set(),out=[];[...P.chars,...LIB].forEach(c=>{const g=csig(c);if(!seen.has(g)){seen.add(g);out.push({name:c.name,color:c.color,avatar:c.avatar||null,me:!!c.me})}});return out}
+function kitLook(){const L=P.look,o={};['chatDark','theme','wp','wpImage','bg','bg2'].forEach(k=>o[k]=L[k]);return o}
+function kitData(){return{zapmockKit:1,chars:kitChars(),look:kitLook()}}
+function kitCode(){const j=JSON.stringify(kitData());const b=new TextEncoder().encode(j);let t='';for(let i=0;i<b.length;i+=8192)t+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return'ZMKIT1:'+btoa(t)}
+function kitParse(txt){txt=String(txt).trim();let j=txt;if(txt.startsWith('ZMKIT1:')){const bin=atob(txt.slice(7).replace(/\s+/g,''));const b=Uint8Array.from(bin,c=>c.charCodeAt(0));j=new TextDecoder().decode(b)}const d=JSON.parse(j);if(!d||d.zapmockKit!==1||!Array.isArray(d.chars))throw new Error('kit inválido');return d}
+async function applyKit(d){let add=0,libAdd=0;const have=new Set(LIB.map(csig)),inP=new Set(P.chars.map(c=>(c.name||'').toLowerCase()));
+ for(const c of d.chars){if(!c||!c.name)continue;const clean={name:String(c.name).slice(0,60),color:/^#[0-9a-f]{3,8}$/i.test(c.color)?c.color:'#3d8be5',avatar:typeof c.avatar==='string'&&c.avatar.startsWith('data:image/')?c.avatar:null};
+  if(!have.has(csig(clean))){const cp=Object.assign({id:uid()},clean);LIB.push(cp);await DB.put('library',cp).catch(()=>{});have.add(csig(clean));libAdd++}
+  if(!inP.has(clean.name.toLowerCase())){P.chars.push(mkChar(Object.assign({},clean,{me:false})));inP.add(clean.name.toLowerCase());add++}}
+ if(d.look&&typeof d.look==='object'){const k={};['chatDark','theme','wp','wpImage','bg','bg2'].forEach(x=>{if(x in d.look)k[x]=d.look[x]});Object.assign(P.look,k);KITLOOK=k;await DB.put('meta',k,'kitLook').catch(()=>{});try{localStorage.setItem('zm-kitlook',JSON.stringify(k))}catch(e){}}
+ await preload(allSrcs());fitCanvas();renderTabs();renderBody();requestRender();markDirty();toast('Recebido: '+add+' personagem(ns) no projeto, '+libAdd+' novo(s) na biblioteca, tema aplicado')}
 
 /* ============ ações ============ */
 function commitDraft(){const d=ui.draft;const base={type:d.type,sender:d.sender,out:d.out,time:d.time,status:d.status};let f={};
@@ -766,6 +788,13 @@ const ACTIONS={
  delProj:async b=>{if(!await askConfirm('Excluir este projeto definitivamente?')){openProjects();return}await Store.del(b.dataset.id);Sync.remove(b.dataset.id);if(P.id===b.dataset.id){const l=await Store.list();await openProject(l[0]||newProject())}openProjects()},
  importProj:async()=>{const f=await pickFile('.json,application/json');if(!f)return;try{const d=JSON.parse(await f.text());const p=d.project||d;if(!Array.isArray(p.messages)||!Array.isArray(p.chars))throw 0;p.id=uid();p.updatedAt=Date.now();p.touched=true;p.name=p.name||'Importado';await saveNow();await openProject(normalize(p));Sync.queue(P,50);ACTIONS.closeModal();toast('Projeto importado')}catch(e){toast('Arquivo de projeto inválido')}},
  exportProj:()=>{download(new Blob([JSON.stringify({zapmock:1,project:P})],{type:'application/json'}),slug(P.name)+'.zapmock.json')},
+
+ shareKit:async()=>{const blob=new Blob([JSON.stringify(kitData())],{type:'application/json'}),name='zapmock-kit.json';
+  try{const f=new File([blob],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Kit ZapMock',text:'Personagens e tema do ZapMock Studio'});return}}catch(e){if(e&&e.name==='AbortError')return}
+  await download(blob,name)},
+ copyKit:async()=>{const c=kitCode();try{await navigator.clipboard.writeText(c);toast('Código copiado. Cole no outro celular em “Receber”.')}catch(e){const t=$('#kitCode');if(t){t.value=c;t.focus();t.select()}toast('Copie o código que apareceu na caixa abaixo')}},
+ importKit:async()=>{const f=await pickFile('.json,application/json');if(!f)return;try{await applyKit(kitParse(await f.text()))}catch(e){toast('Arquivo não é um kit do ZapMock')}},
+ importKitCode:async()=>{const t=$('#kitCode');if(!t||!t.value.trim())return toast('Cole o código primeiro');try{await applyKit(kitParse(t.value))}catch(e){toast('Código inválido')}},
  exp4k:async()=>{await preload(allSrcs());const c=document.createElement('canvas');c.width=2160;c.height=3840;drawComposition(c.getContext('2d'),2160,3840,P,ui.t,'shorts',{off:ui.view.off,min:0,max:0});dlCanvas(c,'-4k-2160x3840.png')},
  expPNGscreen:async()=>{await preload(allSrcs());const c=document.createElement('canvas');c.width=1080;c.height=1920;drawComposition(c.getContext('2d'),1080,1920,P,ui.t,'shorts',{off:ui.view.off,min:0,max:0});dlCanvas(c,'-1080x1920.png')},
  expPNGhi:async()=>{await preload(allSrcs());const k=4,w=360*k,h=740*k;const c=document.createElement('canvas');c.width=w;c.height=h;drawComposition(c.getContext('2d'),w,h,P,ui.t,'screen',{off:ui.view.off,min:0,max:0});dlCanvas(c,'-alta-resolucao.png')},
@@ -783,7 +812,7 @@ $('#scrub').addEventListener('input',e=>{ui.view.off=0;const tl=timeline(P);ui.t
 document.addEventListener('keydown',e=>{const t=e.target;
  if(t.id==='dText'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();ACTIONS.addMsg();return}
  if(/INPUT|TEXTAREA|SELECT/.test(t.tagName))return;
- if(e.key===' '&&ui.shorts){e.preventDefault();ACTIONS.playToggle()}if(e.key==='Escape'&&ui.shorts)ACTIONS.exitShorts();if(e.key==='h'&&ui.shorts)ACTIONS.hideCtl()});
+ if(e.key==='Escape'&&ui.shorts)ACTIONS.exitShorts();if(e.key==='h'&&ui.shorts)ACTIONS.hideCtl()});
 /* arrastar e soltar (toque, caneta e mouse) */
 let pd=null;
 document.addEventListener('pointerdown',e=>{const h=e.target.closest&&e.target.closest('.handle');if(!h)return;const row=h.closest('.mrow[data-id]');if(!row)return;e.preventDefault();pd={id:row.dataset.id,pid:e.pointerId,over:null,after:false};row.classList.add('dragging');try{h.setPointerCapture(e.pointerId)}catch(x){}});
@@ -850,6 +879,8 @@ async function init(){
  try{const th=localStorage.getItem('zm-theme');if(th)document.documentElement.dataset.theme=th;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark'}catch(e){}
  try{await DB.open()}catch(e){toast('O navegador bloqueou o armazenamento principal. Usando modo reduzido (sem imagens grandes).')}
  LIB=await DB.all('library').catch(()=>[]);
+ try{KITLOOK=(await DB.get('meta','kitLook'))||null}catch(e){}
+ if(!KITLOOK)try{KITLOOK=JSON.parse(localStorage.getItem('zm-kitlook')||'null')}catch(e){}
  let p=null;try{const last=await Store.last();if(last)p=await Store.get(last);if(!p){const all=await Store.list();p=all.sort((a,b)=>b.updatedAt-a.updatedAt)[0]}}catch(e){}
  await openProject(p||newProject());
  if(isPhone()){setView('preview');toast('Toque numa mensagem para editar')}
