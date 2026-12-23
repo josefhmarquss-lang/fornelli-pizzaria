@@ -1,0 +1,8 @@
+{
+  "name": "zapmock-studio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ZapMock Studio: gerador de conversas para vídeos (arquivo único, sem dependências).",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" }
+}
