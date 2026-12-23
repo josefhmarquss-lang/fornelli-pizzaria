@@ -700,7 +700,8 @@ function setBound(el,final){const s=el.dataset.s,k=el.dataset.k,id=el.dataset.id
  o[k]=v;
  if(el.dataset.lbl){const l=el.previousElementSibling;if(l)l.textContent=l.textContent.replace(/\d+%/,v+'%')}
  if(s!=='draft'){requestRender();markDirty();if(s==='char'||s==='chat'||s==='msg')ui.tab==='msgs'&&k==='name'?renderList():0}
- if(final&&el.dataset.rr){if(s==='look'&&k==='chatDark'){const d=pal(true).wp,l=pal(false).wp;if(v&&P.look.wp===l)P.look.wp=d;else if(!v&&P.look.wp===d)P.look.wp=l}
+ if(final&&el.dataset.rr&&(s==='anim'||s==='msg')){updatePlayer();requestRender()}
+ else if(final&&el.dataset.rr){if(s==='look'&&k==='chatDark'){const d=pal(true).wp,l=pal(false).wp;if(v&&P.look.wp===l)P.look.wp=d;else if(!v&&P.look.wp===d)P.look.wp=l}
   if(s==='look'&&(k==='frame'||k==='showStatus'))fitCanvas();renderBody();updatePlayer();requestRender()}}
 
 /* ============ ações ============ */
