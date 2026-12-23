@@ -721,9 +721,9 @@ function kitParse(txt){txt=String(txt).trim();let j=txt;if(txt.startsWith('ZMKIT
 async function applyKit(d){let add=0,libAdd=0;const have=new Set(LIB.map(csig)),inP=new Set(P.chars.map(c=>(c.name||'').toLowerCase()));
  for(const c of d.chars){if(!c||!c.name)continue;const clean={name:String(c.name).slice(0,60),color:/^#[0-9a-f]{3,8}$/i.test(c.color)?c.color:'#3d8be5',avatar:typeof c.avatar==='string'&&c.avatar.startsWith('data:image/')?c.avatar:null};
   if(!have.has(csig(clean))){const cp=Object.assign({id:uid()},clean);LIB.push(cp);await DB.put('library',cp).catch(()=>{});have.add(csig(clean));libAdd++}
-  if(!inP.has(clean.name.toLowerCase())){P.chars.push(mkChar(Object.assign({},clean,{me:false})));inP.add(clean.name.toLowerCase());add++}}
+  if(d.chars.length<=6&&!inP.has(clean.name.toLowerCase())){P.chars.push(mkChar(Object.assign({},clean,{me:false})));inP.add(clean.name.toLowerCase());add++}}
  if(d.look&&typeof d.look==='object'){const k={};['chatDark','theme','wp','wpImage','bg','bg2'].forEach(x=>{if(x in d.look)k[x]=d.look[x]});Object.assign(P.look,k);KITLOOK=k;await DB.put('meta',k,'kitLook').catch(()=>{});try{localStorage.setItem('zm-kitlook',JSON.stringify(k))}catch(e){}}
- await preload(allSrcs());fitCanvas();renderTabs();renderBody();requestRender();markDirty();toast('Recebido: '+add+' personagem(ns) no projeto, '+libAdd+' novo(s) na biblioteca, tema aplicado')}
+ await preload(allSrcs());fitCanvas();renderTabs();renderBody();requestRender();markDirty();toast('Recebido: '+libAdd+' novo(s) na biblioteca'+(add?', '+add+' no projeto':' (use “Usar aqui” em Personagens)')+', tema aplicado')}
 
 /* ============ ações ============ */
 function commitDraft(){const d=ui.draft;const base={type:d.type,sender:d.sender,out:d.out,time:d.time,status:d.status};let f={};
