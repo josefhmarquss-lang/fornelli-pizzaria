@@ -683,8 +683,11 @@ function kitCard(){const n=kitChars().length;
  <div class="card"><h3>📥 Receber de outro celular</h3><p class="muted">Os personagens vão para a sua biblioteca e para este projeto, e o tema vira o padrão dos próximos projetos.</p>
  <button class="btn big" data-a="importKit" style="width:100%;box-sizing:border-box">📥 Escolher arquivo recebido</button>
  <label class="l" style="margin-top:10px">Ou cole o código</label><textarea id="kitCode" rows="3" placeholder="ZMKIT1:…"></textarea><button class="btn big" data-a="importKitCode" style="width:100%;box-sizing:border-box;margin-top:8px">Importar código</button></div>`}
+function backupCard(){return`<div class="card"><h3>💾 Backup de tudo</h3><p class="muted">Um único arquivo com todos os seus roteiros, personagens, biblioteca e tema. Use para passar tudo de um endereço do app para outro, ou de um celular para outro, e para guardar uma cópia de segurança.</p>
+ <button class="btn big" data-a="backupAll" style="width:100%;box-sizing:border-box">💾 Salvar backup de tudo</button>
+ <button class="btn big" data-a="restoreAll" style="width:100%;box-sizing:border-box;margin-top:8px">📂 Restaurar backup</button></div>`}
 function tabExp(){const L=P.look;
- return kitCard()+`<div class="card"><h3>Modo Shorts (9:16)</h3><p class="muted">Tela cheia 9:16. Todas as exportações levam só a tela do celular, sem moldura e sem fundo.</p>
+ return kitCard()+backupCard()+`<div class="card"><h3>Modo Shorts (9:16)</h3><p class="muted">Tela cheia 9:16. Todas as exportações levam só a tela do celular, sem moldura e sem fundo.</p>
  <button class="btn pri big" data-a="shorts">📱 Abrir modo Shorts (tela limpa)</button>
  <div class="row" style="margin-top:10px"><label class="chip ${L.frame?'on':''}"><input type="checkbox" data-s="look" data-k="frame" data-rr="1" ${L.frame?'checked':''}> Moldura na prévia do editor</label><label class="chip ${L.showStatus?'on':''}"><input type="checkbox" data-s="look" data-k="showStatus" data-rr="1" ${L.showStatus?'checked':''}> Barra de status</label></div>
  </div>
@@ -789,6 +792,15 @@ const ACTIONS={
  importProj:async()=>{const f=await pickFile('.json,application/json');if(!f)return;try{const d=JSON.parse(await f.text());const p=d.project||d;if(!Array.isArray(p.messages)||!Array.isArray(p.chars))throw 0;p.id=uid();p.updatedAt=Date.now();p.touched=true;p.name=p.name||'Importado';await saveNow();await openProject(normalize(p));Sync.queue(P,50);ACTIONS.closeModal();toast('Projeto importado')}catch(e){toast('Arquivo de projeto inválido')}},
  exportProj:()=>{download(new Blob([JSON.stringify({zapmock:1,project:P})],{type:'application/json'}),slug(P.name)+'.zapmock.json')},
 
+ backupAll:async()=>{await saveNow(true);const projects=await Store.list();const d={zapmockBackup:1,date:new Date().toISOString(),projects,library:LIB,kitLook:KITLOOK};
+  await download(new Blob([JSON.stringify(d)],{type:'application/json'}),'zapmock-backup-'+new Date().toISOString().slice(0,10)+'.json');},
+ restoreAll:async()=>{const f=await pickFile('.json,application/json');if(!f)return;let d;try{d=JSON.parse(await f.text());if(!d||d.zapmockBackup!==1||!Array.isArray(d.projects))throw 0}catch(e){return toast('Esse arquivo não é um backup do ZapMock')}
+  let np=0,nl=0,newest=null;await saveNow(true);
+  for(const raw of d.projects){try{if(!raw||!raw.id||!Array.isArray(raw.messages))continue;const cur=await Store.get(raw.id);if(cur&&(cur.updatedAt||0)>=(raw.updatedAt||0))continue;const p=normalize(raw);p.touched=true;await Store.put(p,true);Sync.queue(p,50);np++;if(!newest||(p.updatedAt||0)>(newest.updatedAt||0))newest=p}catch(e){console.error(e)}}
+  const have=new Set(LIB.map(csig));for(const c of (d.library||[])){if(!c||!c.name)continue;const g=csig(c);if(have.has(g))continue;const cp={id:uid(),name:String(c.name).slice(0,60),color:c.color||'#3d8be5',avatar:typeof c.avatar==='string'&&c.avatar.startsWith('data:image/')?c.avatar:null};LIB.push(cp);await DB.put('library',cp).catch(()=>{});have.add(g);nl++}
+  if(d.kitLook&&typeof d.kitLook==='object'){KITLOOK=d.kitLook;await DB.put('meta',KITLOOK,'kitLook').catch(()=>{});try{localStorage.setItem('zm-kitlook',JSON.stringify(KITLOOK))}catch(e){}}
+  if(newest&&(!P.touched||P.messages.length===0))await openProject(newest);else renderBody();
+  toast('Restaurado: '+np+' roteiro(s) e '+nl+' personagem(ns) da biblioteca'+(np?'. Veja em Projetos.':''))},
  shareKit:async()=>{const blob=new Blob([JSON.stringify(kitData())],{type:'application/json'}),name='zapmock-kit.json';
   try{const f=new File([blob],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Kit ZapMock',text:'Personagens e tema do ZapMock Studio'});return}}catch(e){if(e&&e.name==='AbortError')return}
   await download(blob,name)},
